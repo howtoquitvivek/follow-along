@@ -186,3 +186,11 @@ export function getCurrentWeekLocalDateKeys(referenceDate: Date): string[] {
   }
   return keys;
 }
+
+/**
+ * Returns the local Monday YYYY-MM-DD key for the week containing `referenceDate`.
+ */
+export function getWeekStartDateKey(referenceDate: Date): string {
+  const mondayOffset = (referenceDate.getDay() + 6) % 7;
+  return formatLocalDateKey(addLocalDays(referenceDate, -mondayOffset));
+}

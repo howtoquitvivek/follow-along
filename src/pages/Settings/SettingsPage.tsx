@@ -28,6 +28,7 @@ interface SettingsPageProps {
   onUpdateSettings: (next: AppSettings) => void;
   onExportData: () => PersistedDataExport;
   onResetAllData: () => void;
+  onResetLifestyleData: () => void;
 }
 
 export function SettingsPage({
@@ -36,8 +37,10 @@ export function SettingsPage({
   onUpdateSettings,
   onExportData,
   onResetAllData,
+  onResetLifestyleData,
 }: SettingsPageProps) {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmLifestyleReset, setConfirmLifestyleReset] = useState(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [timeError, setTimeError] = useState<string | null>(null);
   const [expandedGuide, setExpandedGuide] = useState<
@@ -578,6 +581,43 @@ export function SettingsPage({
             <p className="text-center text-xs font-medium text-emerald-700">
               {exportMessage}
             </p>
+          )}
+
+          {!confirmLifestyleReset ? (
+            <button
+              type="button"
+              onClick={() => setConfirmLifestyleReset(true)}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+            >
+              <Trash2 className="h-4 w-4" />
+              Delete lifestyle data only
+            </button>
+          ) : (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 space-y-2.5">
+              <p className="text-xs font-medium text-rose-900">
+                This will permanently delete all saved daily and weekly
+                lifestyle entries. Your skincare history will remain intact.
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetLifestyleData();
+                    setConfirmLifestyleReset(false);
+                  }}
+                  className="flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+                >
+                  Confirm delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmLifestyleReset(false)}
+                  className="flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
           )}
 
           {!confirmReset ? (

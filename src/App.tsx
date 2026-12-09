@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { BottomNav, type AppTab } from './components/Navigation/BottomNav';
 import { useAndroidBridge } from './hooks/useAndroidBridge';
 import { useCurrentTime } from './hooks/useCurrentRoutine';
+import { useLifestyle } from './hooks/useLifestyle';
 import { useRoutineProgress } from './hooks/useRoutineProgress';
 import { HistoryPage } from './pages/History/HistoryPage';
+import { LifestylePage } from './pages/Lifestyle/LifestylePage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { TodayPage } from './pages/Today/TodayPage';
 
@@ -28,6 +30,17 @@ export function App() {
     resetAllData,
     exportData,
   } = useRoutineProgress(now);
+
+  const {
+    dailyEntries,
+    weeklyEntries,
+    dashboard: lifestyleDashboard,
+    saveDaily,
+    removeDaily,
+    saveWeekly,
+    removeWeekly,
+    clearAllLifestyle,
+  } = useLifestyle(now);
 
   return (
     <div className="min-h-screen bg-[#F7F8F7] text-zinc-900">
@@ -59,6 +72,20 @@ export function App() {
           />
         )}
 
+        {activeTab === 'lifestyle' && (
+          <LifestylePage
+            now={now}
+            todayKey={todayKey}
+            dailyEntries={dailyEntries}
+            weeklyEntries={weeklyEntries}
+            dashboard={lifestyleDashboard}
+            onSaveDaily={saveDaily}
+            onDeleteDaily={removeDaily}
+            onSaveWeekly={saveWeekly}
+            onDeleteWeekly={removeWeekly}
+          />
+        )}
+
         {activeTab === 'settings' && (
           <SettingsPage
             todayKey={todayKey}
@@ -66,6 +93,7 @@ export function App() {
             onUpdateSettings={updateSettings}
             onExportData={exportData}
             onResetAllData={resetAllData}
+            onResetLifestyleData={clearAllLifestyle}
           />
         )}
       </main>

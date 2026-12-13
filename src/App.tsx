@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BottomNav, type AppTab } from './components/Navigation/BottomNav';
 import { useAndroidBridge } from './hooks/useAndroidBridge';
 import { useCurrentTime } from './hooks/useCurrentRoutine';
 import { useLifestyle } from './hooks/useLifestyle';
 import { useRoutineProgress } from './hooks/useRoutineProgress';
+import { useSkinProgress } from './hooks/useSkinProgress';
 import { HistoryPage } from './pages/History/HistoryPage';
 import { LifestylePage } from './pages/Lifestyle/LifestylePage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { TodayPage } from './pages/Today/TodayPage';
+import { computePersonalInsights } from './services/insightsService';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('today');
@@ -18,9 +20,6 @@ export function App() {
     records,
     settings,
     todayKey,
-    todayWeekday,
-    todayMorningRecord,
-    todayNightRecord,
     earliestTrackedDateKey,
     statistics,
     toggleStep,
@@ -42,22 +41,42 @@ export function App() {
     clearAllLifestyle,
   } = useLifestyle(now);
 
+  const {
+    entries: skinEntries,
+    photoUrls: skinPhotoUrls,
+    saveEntry: saveSkinEntry,
+    deleteEntry: deleteSkinEntry,
+    clearAllSkinProgress,
+  } = useSkinProgress();
+
+  const insights = useMemo(
+    () =>
+      computePersonalInsights(
+        records,
+        dailyEntries,
+        weeklyEntries,
+        now,
+        earliestTrackedDateKey
+      ),
+    [records, dailyEntries, weeklyEntries, now, earliestTrackedDateKey]
+  );
+
   return (
-    <div className="min-h-screen bg-[#F7F8F7] text-zinc-900">
-      <main className="mx-auto max-w-lg px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-28">
+    <div className="min-h-screen bg-[#F7F8FA] text-[#111827]">
+      <main className="mx-auto max-w-lg px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-32">
         {activeTab === 'today' && (
           <TodayPage
             now={now}
             todayKey={todayKey}
-            todayWeekday={todayWeekday}
             settings={settings}
             records={records}
-            todayMorningRecord={todayMorningRecord}
-            todayNightRecord={todayNightRecord}
+            dailyEntries={dailyEntries}
             earliestTrackedDateKey={earliestTrackedDateKey}
             onToggleStep={toggleStep}
             onSkipRoutine={skipRoutine}
             onUndoSkip={undoSkipRoutine}
+            onSaveDaily={saveDaily}
+            onDeleteDaily={removeDaily}
           />
         )}
 
@@ -69,6 +88,11 @@ export function App() {
             earliestTrackedDateKey={earliestTrackedDateKey}
             statistics={statistics}
             scheduleConfig={settings.scheduleConfig}
+            insights={insights}
+            skinEntries={skinEntries}
+            skinPhotoUrls={skinPhotoUrls}
+            onSaveSkinEntry={saveSkinEntry}
+            onDeleteSkinEntry={deleteSkinEntry}
           />
         )}
 
@@ -79,7 +103,6 @@ export function App() {
             dailyEntries={dailyEntries}
             weeklyEntries={weeklyEntries}
             dashboard={lifestyleDashboard}
-            onSaveDaily={saveDaily}
             onDeleteDaily={removeDaily}
             onSaveWeekly={saveWeekly}
             onDeleteWeekly={removeWeekly}
@@ -94,6 +117,7 @@ export function App() {
             onExportData={exportData}
             onResetAllData={resetAllData}
             onResetLifestyleData={clearAllLifestyle}
+            onResetSkinProgressData={clearAllSkinProgress}
           />
         )}
       </main>

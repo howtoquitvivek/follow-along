@@ -12,16 +12,22 @@ export function ProgressBar({ completed, total, label }: ProgressBarProps) {
   return (
     <div className="space-y-1.5">
       {label && (
-        <div className="flex items-center justify-between text-xs text-zinc-500">
-          <span>{label}</span>
-          <span className="tabular-nums font-medium text-zinc-700">
-            {completed}/{total}
+        <div className="flex items-center justify-between text-sm">
+          <span className="font-medium text-[#4B5563]">{label}</span>
+          <span className="tabular-nums font-semibold text-[#111827]">
+            {completed}/{total} ({pct}%)
           </span>
         </div>
       )}
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200/80">
+      <div
+        role="progressbar"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-2.5 w-full overflow-hidden rounded-full bg-[#D1D5DB]"
+      >
         <div
-          className="h-full rounded-full bg-emerald-700 transition-all duration-300 ease-out"
+          className="h-full rounded-full bg-[#587A9B] transition-all duration-300 ease-out"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -41,16 +47,16 @@ interface WeeklyConsistencyStripProps {
 }
 
 const STATUS_DOT_CLASSES: Record<DayHistoryStatus, string> = {
-  completed: 'bg-emerald-600 border-emerald-600 text-white',
-  partial: 'bg-amber-400 border-amber-500 text-amber-950',
-  missed: 'bg-rose-400 border-rose-500 text-white',
-  upcoming: 'bg-zinc-100 border-zinc-200 text-zinc-400',
+  completed: 'bg-[#2E5A44] border-[#2E5A44]',
+  partial: 'bg-[#F7EFE2] border-[#7A4E1D]',
+  missed: 'bg-[#93372E] border-[#93372E]',
+  upcoming: 'bg-[#F1F3F5] border-[#A9BED0]',
 };
 
 export function WeeklyConsistencyStrip({ days }: WeeklyConsistencyStripProps) {
   return (
     <div
-      className="flex items-center justify-between gap-1.5"
+      className="flex items-center justify-between gap-2"
       role="group"
       aria-label="Weekly consistency Monday to Sunday"
     >
@@ -58,8 +64,8 @@ export function WeeklyConsistencyStrip({ days }: WeeklyConsistencyStripProps) {
         <div key={day.dateKey} className="flex flex-col items-center gap-1">
           <span
             aria-hidden="true"
-            className={`text-[10px] font-medium uppercase tracking-wider ${
-              day.isToday ? 'text-zinc-900' : 'text-zinc-400'
+            className={`text-[11px] font-semibold uppercase tracking-wider ${
+              day.isToday ? 'text-[#263D5A]' : 'text-[#4B5563]'
             }`}
           >
             {day.shortLabel}
@@ -68,9 +74,9 @@ export function WeeklyConsistencyStrip({ days }: WeeklyConsistencyStripProps) {
             role="img"
             aria-label={`${day.dateKey}: ${day.status}`}
             title={`${day.dateKey}: ${day.status}`}
-            className={`h-2.5 w-2.5 rounded-full border transition-colors ${
+            className={`h-3 w-3 rounded-full border-[1.5px] transition-colors ${
               STATUS_DOT_CLASSES[day.status]
-            } ${day.isToday ? 'ring-2 ring-zinc-900/15 ring-offset-1' : ''}`}
+            } ${day.isToday ? 'ring-2 ring-[#587A9B]/40 ring-offset-1 ring-offset-white' : ''}`}
           />
         </div>
       ))}

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Download, RotateCcw, Trash2 } from 'lucide-react';
+import { AlertBanner } from '../../components/Alert/AlertBanner';
+import { BrandLogo } from '../../components/Brand/BrandLogo';
 import {
   DEFAULT_SCHEDULE_CONFIG,
   DEFAULT_TIME_WINDOWS,
@@ -29,6 +31,7 @@ interface SettingsPageProps {
   onExportData: () => PersistedDataExport;
   onResetAllData: () => void;
   onResetLifestyleData: () => void;
+  onResetSkinProgressData: () => Promise<void>;
 }
 
 export function SettingsPage({
@@ -38,9 +41,11 @@ export function SettingsPage({
   onExportData,
   onResetAllData,
   onResetLifestyleData,
+  onResetSkinProgressData,
 }: SettingsPageProps) {
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmLifestyleReset, setConfirmLifestyleReset] = useState(false);
+  const [confirmSkinReset, setConfirmSkinReset] = useState(false);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [timeError, setTimeError] = useState<string | null>(null);
   const [expandedGuide, setExpandedGuide] = useState<
@@ -125,40 +130,40 @@ export function SettingsPage({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <header className="pt-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
+        <h1 className="font-display text-[28px] font-semibold tracking-tight text-[#111827]">
           Settings
         </h1>
-        <p className="mt-0.5 text-sm text-zinc-500">
+        <p className="mt-0.5 text-sm text-[#4B5563]">
           Schedule reference, routine windows, and local data.
         </p>
       </header>
 
       {/* Time Preferences */}
-      <section className="rounded-3xl border border-zinc-200/90 bg-white p-5">
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-zinc-900">
+            <h2 className="text-lg font-semibold text-[#111827]">
               Routine Time Windows
             </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
+            <p className="mt-0.5 text-sm text-[#4B5563]">
               Controls when Morning and Night routines appear on Today.
             </p>
           </div>
           <button
             type="button"
             onClick={handleResetTimeWindows}
-            className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50"
+            className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EBF1F6]"
           >
-            <RotateCcw className="h-3 w-3" />
+            <RotateCcw className="h-3.5 w-3.5" />
             Defaults
           </button>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-3">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-zinc-600">
+            <span className="text-sm font-medium text-[#111827]">
               Morning starts
             </span>
             <input
@@ -169,11 +174,11 @@ export function SettingsPage({
               onChange={(e) =>
                 handleTimeChange('morningStartMinutes', e.target.value)
               }
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900"
+              className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-zinc-600">
+            <span className="text-sm font-medium text-[#111827]">
               Morning ends
             </span>
             <input
@@ -184,11 +189,11 @@ export function SettingsPage({
               onChange={(e) =>
                 handleTimeChange('morningEndMinutes', e.target.value)
               }
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900"
+              className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-zinc-600">
+            <span className="text-sm font-medium text-[#111827]">
               Night starts
             </span>
             <input
@@ -199,11 +204,11 @@ export function SettingsPage({
               onChange={(e) =>
                 handleTimeChange('nightStartMinutes', e.target.value)
               }
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900"
+              className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-zinc-600">
+            <span className="text-sm font-medium text-[#111827]">
               Night ends
             </span>
             <input
@@ -214,51 +219,53 @@ export function SettingsPage({
               onChange={(e) =>
                 handleTimeChange('nightEndMinutes', e.target.value)
               }
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900"
+              className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
             />
           </label>
         </div>
         {timeError && (
-          <p
-            role="alert"
-            className="mt-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800"
-          >
+          <AlertBanner variant="danger" title="Invalid time window" className="mt-3">
             {timeError}
-          </p>
+          </AlertBanner>
         )}
-        <p className="mt-3 text-[11px] text-zinc-400">
+        <p className="mt-3 text-xs font-medium text-[#4B5563]">
           Current windows: Morning{' '}
           {formatMinutesReadable(settings.timeWindows.morningStartMinutes)} –{' '}
           {formatMinutesReadable(settings.timeWindows.morningEndMinutes)} · Night{' '}
           {formatMinutesReadable(settings.timeWindows.nightStartMinutes)} –{' '}
-          {formatMinutesReadable(settings.timeWindows.nightEndMinutes)}.
+          {formatMinutesReadable(settings.timeWindows.nightEndMinutes)}
+          {settings.timeWindows.nightEndMinutes <
+          settings.timeWindows.nightStartMinutes
+            ? ' (next day)'
+            : ''}
+          .
         </p>
       </section>
 
       {/* Weekly Schedule & Frequency */}
-      <section className="rounded-3xl border border-zinc-200/90 bg-white p-5 space-y-4">
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-zinc-900">
+            <h2 className="text-lg font-semibold text-[#111827]">
               Routine Start &amp; Frequency
             </h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
+            <p className="mt-0.5 text-sm text-[#4B5563]">
               Choose when your routine starts and treatment days per week.
             </p>
           </div>
           <button
             type="button"
             onClick={handleResetScheduleConfig}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50"
+            className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EBF1F6]"
           >
-            <RotateCcw className="h-3 w-3" />
+            <RotateCcw className="h-3.5 w-3.5" />
             Initial (3 &amp; 2)
           </button>
         </div>
 
         {/* Start Date */}
         <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-zinc-600">
+          <label className="block text-sm font-medium text-[#111827]">
             Start routine from
           </label>
           <div className="flex items-center gap-2">
@@ -268,17 +275,17 @@ export function SettingsPage({
               onChange={(e) =>
                 handleScheduleChange({ startDateKey: e.target.value })
               }
-              className="flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900"
+              className="flex-1 rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
             />
             <button
               type="button"
               onClick={() => handleScheduleChange({ startDateKey: todayKey })}
-              className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+              className="min-h-[42px] rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2 text-xs font-semibold text-[#263D5A] hover:bg-[#EBF1F6]"
             >
               Today
             </button>
           </div>
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-xs text-[#4B5563]">
             {settings.scheduleConfig.startDateKey
               ? `Treatment days are spaced starting from ${settings.scheduleConfig.startDateKey}.`
               : 'Using standard Monday–Sunday week (Mon/Wed/Fri Aziderm, Mon/Thu Tretin).'}
@@ -288,7 +295,7 @@ export function SettingsPage({
         {/* Treatment Frequencies */}
         <div className="grid grid-cols-2 gap-3">
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-zinc-600">
+            <span className="text-sm font-medium text-[#111827]">
               Aziderm 10% Gel (AM)
             </span>
             <select
@@ -298,7 +305,7 @@ export function SettingsPage({
                   azidermDaysPerWeek: Number(e.target.value),
                 })
               }
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900"
+              className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-sm text-[#111827]"
             >
               {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
                 <option key={n} value={n}>
@@ -310,7 +317,7 @@ export function SettingsPage({
           </label>
 
           <label className="block space-y-1">
-            <span className="text-xs font-medium text-zinc-600">
+            <span className="text-sm font-medium text-[#111827]">
               Tretin 0.025% (PM)
             </span>
             <select
@@ -320,7 +327,7 @@ export function SettingsPage({
                   tretinDaysPerWeek: Number(e.target.value),
                 })
               }
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900"
+              className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-sm text-[#111827]"
             >
               {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
                 <option key={n} value={n}>
@@ -333,29 +340,24 @@ export function SettingsPage({
         </div>
 
         {isFrequencyIncreased && (
-          <div
-            role="alert"
-            className="rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs leading-relaxed text-amber-950"
-          >
-            <span className="font-semibold">
-              Dermatologist approval required:{' '}
-            </span>
-            You have increased treatment frequency above the initial schedule
-            (Aziderm 3 days/week, Tretin 2 days/week). Do not increase
-            frequency without your dermatologist&apos;s approval.
-          </div>
+          <AlertBanner variant="warning" title="Warning">
+            Dermatologist approval required: You have increased treatment
+            frequency above the initial schedule (Aziderm 3 days/week, Tretin 2
+            days/week). Do not increase frequency without your
+            dermatologist&apos;s approval.
+          </AlertBanner>
         )}
 
-        <div className="overflow-hidden rounded-2xl border border-zinc-200/80">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-zinc-50 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        <div className="overflow-hidden rounded-2xl border border-[#D1D5DB]">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-[#F1F3F5] text-xs font-semibold uppercase tracking-wider text-[#4B5563]">
               <tr>
                 <th className="px-3 py-2.5">Day</th>
                 <th className="px-3 py-2.5">Morning</th>
                 <th className="px-3 py-2.5">Night</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100">
+            <tbody className="divide-y divide-[#D1D5DB]">
               {WEEKDAY_ORDER.map((day) => {
                 const sched = routineService.getScheduleForDay(
                   day,
@@ -363,14 +365,14 @@ export function SettingsPage({
                 );
                 return (
                   <tr key={day} className="bg-white">
-                    <td className="px-3 py-2.5 font-medium text-zinc-800">
+                    <td className="px-3 py-2.5 font-semibold text-[#111827]">
                       {WEEKDAY_LABELS[day]}
                     </td>
                     <td
                       className={`px-3 py-2.5 ${
                         sched.morningLabel.includes('Aziderm')
-                          ? 'font-medium text-emerald-800'
-                          : 'text-zinc-500'
+                          ? 'font-semibold text-[#263D5A]'
+                          : 'text-[#4B5563]'
                       }`}
                     >
                       {sched.morningLabel}
@@ -378,8 +380,8 @@ export function SettingsPage({
                     <td
                       className={`px-3 py-2.5 ${
                         sched.nightLabel.includes('Tretin')
-                          ? 'font-medium text-emerald-800'
-                          : 'text-zinc-500'
+                          ? 'font-semibold text-[#263D5A]'
+                          : 'text-[#4B5563]'
                       }`}
                     >
                       {sched.nightLabel}
@@ -393,52 +395,52 @@ export function SettingsPage({
       </section>
 
       {/* Product Information */}
-      <section className="rounded-3xl border border-zinc-200/90 bg-white p-5 space-y-4">
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
         <div>
-          <h2 className="text-base font-semibold text-zinc-900">
+          <h2 className="text-lg font-semibold text-[#111827]">
             Product Information
           </h2>
-          <p className="mt-0.5 text-xs text-zinc-500">
+          <p className="mt-0.5 text-sm text-[#4B5563]">
             Active products in your current routine.
           </p>
         </div>
 
-        <ul className="divide-y divide-zinc-100">
+        <ul className="divide-y divide-[#D1D5DB]">
           {activeProducts.map((product) => (
             <li key={product.id} className="py-2.5 first:pt-0 last:pb-0">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-zinc-900">
+                <span className="text-[15px] font-semibold text-[#111827]">
                   {product.name}
                   {product.subtitle ? ` – ${product.subtitle}` : ''}
                 </span>
-                <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-600">
+                <span className="rounded-md border border-[#D1D5DB] bg-[#F1F3F5] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#263D5A]">
                   {product.category}
                 </span>
               </div>
               {product.notes && (
-                <p className="mt-0.5 text-xs text-zinc-500">{product.notes}</p>
+                <p className="mt-1 text-sm text-[#4B5563]">{product.notes}</p>
               )}
             </li>
           ))}
         </ul>
 
-        <div className="border-t border-zinc-100 pt-3">
-          <p className="text-xs font-medium text-zinc-600">
+        <div className="border-t border-[#D1D5DB] pt-3">
+          <p className="text-sm font-semibold text-[#111827]">
             Excluded from active routine
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+          <p className="mt-1 text-sm leading-relaxed text-[#4B5563]">
             {inactiveProducts.map((p) => p.name).join(' · ')}
           </p>
         </div>
       </section>
 
       {/* Treatment Application Guides & Important Instructions */}
-      <section className="rounded-3xl border border-zinc-200/90 bg-white p-5 space-y-4">
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
         <div>
-          <h2 className="text-base font-semibold text-zinc-900">
+          <h2 className="text-lg font-semibold text-[#111827]">
             Treatment Application Guides
           </h2>
-          <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">
+          <p className="mt-1 text-sm leading-relaxed text-[#4B5563]">
             {APPLICATION_GUIDANCE_DISCLAIMER}
           </p>
         </div>
@@ -450,7 +452,7 @@ export function SettingsPage({
             return (
               <div
                 key={id}
-                className="rounded-2xl border border-zinc-200/80 bg-zinc-50/60"
+                className="rounded-2xl border border-[#D1D5DB] bg-[#F1F3F5]"
               >
                 <button
                   type="button"
@@ -459,28 +461,28 @@ export function SettingsPage({
                   className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
                 >
                   <div>
-                    <p className="text-sm font-semibold text-zinc-900">
+                    <p className="text-[15px] font-semibold text-[#111827]">
                       {guide.name}{' '}
-                      <span className="font-normal text-zinc-500">
+                      <span className="font-medium text-[#263D5A]">
                         · {guide.amountSummary}
                       </span>
                     </p>
-                    <p className="text-[11px] text-zinc-500">
+                    <p className="text-xs text-[#4B5563]">
                       {guide.sessionLabel}
                     </p>
                   </div>
                   {isOpen ? (
-                    <ChevronUp className="h-4 w-4 shrink-0 text-zinc-400" />
+                    <ChevronUp className="h-4 w-4 shrink-0 text-[#4B5563]" />
                   ) : (
-                    <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400" />
+                    <ChevronDown className="h-4 w-4 shrink-0 text-[#4B5563]" />
                   )}
                 </button>
 
                 {isOpen && (
-                  <div className="space-y-3 border-t border-zinc-200/70 px-4 py-3 text-xs text-zinc-600">
+                  <div className="space-y-3 border-t border-[#D1D5DB] bg-white px-4 py-3 text-sm text-[#111827]">
                     <div>
-                      <p className="font-semibold text-zinc-900">Purpose</p>
-                      <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                      <p className="font-semibold text-[#263D5A]">Purpose</p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#4B5563]">
                         {guide.purpose.map((item) => (
                           <li key={item}>{item}</li>
                         ))}
@@ -488,8 +490,8 @@ export function SettingsPage({
                     </div>
 
                     <div>
-                      <p className="font-semibold text-zinc-900">How much</p>
-                      <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                      <p className="font-semibold text-[#263D5A]">How much</p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#4B5563]">
                         {guide.howMuch.map((item) => (
                           <li key={item}>{item}</li>
                         ))}
@@ -497,10 +499,10 @@ export function SettingsPage({
                     </div>
 
                     <div>
-                      <p className="font-semibold text-zinc-900">
+                      <p className="font-semibold text-[#263D5A]">
                         Where to apply
                       </p>
-                      <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#4B5563]">
                         {guide.whereToApply.map((item) => (
                           <li key={item}>{item}</li>
                         ))}
@@ -509,10 +511,10 @@ export function SettingsPage({
 
                     {guide.avoidAreas && (
                       <div>
-                        <p className="font-semibold text-rose-800">
+                        <p className="font-semibold text-[#93372E]">
                           Avoid these areas
                         </p>
-                        <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                        <ul className="mt-1 list-disc space-y-1 pl-4 text-[#111827]">
                           {guide.avoidAreas.map((item) => (
                             <li key={item}>{item}</li>
                           ))}
@@ -521,10 +523,10 @@ export function SettingsPage({
                     )}
 
                     <div>
-                      <p className="font-semibold text-zinc-900">
+                      <p className="font-semibold text-[#263D5A]">
                         Application steps
                       </p>
-                      <ol className="mt-1 list-decimal space-y-0.5 pl-4">
+                      <ol className="mt-1 list-decimal space-y-1 pl-4 text-[#4B5563]">
                         {guide.applicationSteps.map((step) => (
                           <li key={step}>{step}</li>
                         ))}
@@ -532,12 +534,9 @@ export function SettingsPage({
                     </div>
 
                     {guide.extraTip && (
-                      <p className="rounded-xl border border-zinc-200/70 bg-white px-3 py-2 text-[11px] leading-relaxed text-zinc-600">
-                        <span className="font-semibold text-zinc-800">
-                          Tip:{' '}
-                        </span>
+                      <AlertBanner variant="info" title="Tip">
                         {guide.extraTip}
-                      </p>
+                      </AlertBanner>
                     )}
                   </div>
                 )}
@@ -546,24 +545,24 @@ export function SettingsPage({
           })}
         </div>
 
-        <div className="rounded-2xl border border-amber-200/80 bg-amber-50/60 p-3.5">
-          <p className="text-xs font-semibold text-amber-950">
+        <AlertBanner variant="warning" title="Warning">
+          <span className="font-semibold block mb-1">
             Important instructions
-          </p>
-          <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-relaxed text-amber-900">
+          </span>
+          <ul className="list-disc space-y-1 pl-4 text-sm leading-relaxed">
             {IMPORTANT_TREATMENT_INSTRUCTIONS.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-        </div>
+        </AlertBanner>
       </section>
 
       {/* Data Management */}
-      <section className="rounded-3xl border border-zinc-200/90 bg-white p-5 space-y-3">
-        <h2 className="text-base font-semibold text-zinc-900">
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-3 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+        <h2 className="text-lg font-semibold text-[#111827]">
           Personal Data
         </h2>
-        <p className="text-xs text-zinc-500">
+        <p className="text-sm text-[#4B5563]">
           All tracking data is stored locally on this device.
         </p>
 
@@ -571,30 +570,28 @@ export function SettingsPage({
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-4 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#EBF1F6]"
           >
             <Download className="h-4 w-4" />
             Export routine history (JSON)
           </button>
 
           {exportMessage && (
-            <p className="text-center text-xs font-medium text-emerald-700">
-              {exportMessage}
-            </p>
+            <AlertBanner variant="success">{exportMessage}</AlertBanner>
           )}
 
           {!confirmLifestyleReset ? (
             <button
               type="button"
               onClick={() => setConfirmLifestyleReset(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#D1D5DB] bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#F1F3F5]"
             >
               <Trash2 className="h-4 w-4" />
               Delete lifestyle data only
             </button>
           ) : (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 space-y-2.5">
-              <p className="text-xs font-medium text-rose-900">
+            <div className="rounded-2xl border border-[#DDB5B0] bg-[#F7EAE8] p-3.5 space-y-2.5">
+              <p className="text-sm font-medium text-[#93372E]">
                 This will permanently delete all saved daily and weekly
                 lifestyle entries. Your skincare history will remain intact.
               </p>
@@ -605,14 +602,52 @@ export function SettingsPage({
                     onResetLifestyleData();
                     setConfirmLifestyleReset(false);
                   }}
-                  className="flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+                  className="min-h-[40px] flex-1 rounded-xl bg-[#93372E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#782B24]"
                 >
                   Confirm delete
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmLifestyleReset(false)}
-                  className="flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                  className="min-h-[40px] flex-1 rounded-xl border border-[#D1D5DB] bg-white px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-[#F1F3F5]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
+          {!confirmSkinReset ? (
+            <button
+              type="button"
+              onClick={() => setConfirmSkinReset(true)}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#D1D5DB] bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#F1F3F5]"
+            >
+              <Trash2 className="h-4 w-4" />
+              Delete skin progress data only
+            </button>
+          ) : (
+            <div className="rounded-2xl border border-[#DDB5B0] bg-[#F7EAE8] p-3.5 space-y-2.5">
+              <p className="text-sm font-medium text-[#93372E]">
+                This will permanently delete all saved skin progress entries and
+                local photos. Your skincare and lifestyle history will remain
+                intact.
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetSkinProgressData();
+                    setConfirmSkinReset(false);
+                  }}
+                  className="min-h-[40px] flex-1 rounded-xl bg-[#93372E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#782B24]"
+                >
+                  Confirm delete
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmSkinReset(false)}
+                  className="min-h-[40px] flex-1 rounded-xl border border-[#D1D5DB] bg-white px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-[#F1F3F5]"
                 >
                   Cancel
                 </button>
@@ -624,14 +659,14 @@ export function SettingsPage({
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50/50 px-4 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#DDB5B0] bg-[#F7EAE8] px-4 py-2.5 text-sm font-semibold text-[#93372E] hover:bg-[#EEDAD7]"
             >
               <Trash2 className="h-4 w-4" />
               Reset local data
             </button>
           ) : (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3.5 space-y-2.5">
-              <p className="text-xs font-medium text-rose-900">
+            <div className="rounded-2xl border border-[#DDB5B0] bg-[#F7EAE8] p-3.5 space-y-2.5">
+              <p className="text-sm font-medium text-[#93372E]">
                 This will permanently clear all your saved routine history and
                 settings on this device.
               </p>
@@ -639,14 +674,14 @@ export function SettingsPage({
                 <button
                   type="button"
                   onClick={handleConfirmReset}
-                  className="flex-1 rounded-xl bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+                  className="min-h-[40px] flex-1 rounded-xl bg-[#93372E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#782B24]"
                 >
                   Confirm reset
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                  className="min-h-[40px] flex-1 rounded-xl border border-[#D1D5DB] bg-white px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-[#F1F3F5]"
                 >
                   Cancel
                 </button>
@@ -657,13 +692,23 @@ export function SettingsPage({
       </section>
 
       {/* About & Disclaimer */}
-      <section className="rounded-3xl border border-zinc-200/90 bg-white p-5 space-y-2">
-        <h2 className="text-base font-semibold text-zinc-900">About</h2>
-        <p className="text-xs leading-relaxed text-zinc-500">
-          Follow Along is a personal daily routine companion designed to help
-          you follow your scheduled morning and night skincare steps offline.
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-3 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+        <div className="flex items-center gap-3">
+          <BrandLogo size="md" />
+          <div>
+            <h2 className="font-display text-lg font-semibold text-[#263D5A]">
+              Follow Along
+            </h2>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#4B5563]">
+              Skin · Lifestyle · Progress
+            </p>
+          </div>
+        </div>
+        <p className="text-sm leading-relaxed text-[#4B5563]">
+          A simple, private space to take better care of your skin, lifestyle,
+          and overall wellbeing — one day at a time.
         </p>
-        <p className="text-xs leading-relaxed text-zinc-400">
+        <p className="text-xs leading-relaxed text-[#4B5563]">
           {MEDICAL_DISCLAIMER}
         </p>
       </section>

@@ -34,23 +34,23 @@ export function LifestyleCalendar({
   return (
     <section
       aria-label="Lifestyle calendar history"
-      className="rounded-3xl border border-zinc-200/90 bg-white p-5"
+      className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]"
     >
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-zinc-900">
+          <h2 className="font-display text-xl font-semibold text-[#111827]">
             {monthLabel}
           </h2>
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-xs text-[#4B5563]">
             Tap any date to view, edit, or delete its entry.
           </p>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={onPrevMonth}
             aria-label="Previous month"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-zinc-200/80 text-zinc-600 hover:bg-zinc-50"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] text-[#111827] hover:bg-[#EBF1F6]"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -58,7 +58,7 @@ export function LifestyleCalendar({
             type="button"
             onClick={onNextMonth}
             aria-label="Next month"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-zinc-200/80 text-zinc-600 hover:bg-zinc-50"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] text-[#111827] hover:bg-[#EBF1F6]"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -69,7 +69,7 @@ export function LifestyleCalendar({
         {WEEKDAY_HEADERS.map((label, idx) => (
           <div
             key={idx}
-            className="py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400"
+            className="py-1 text-xs font-semibold uppercase tracking-wider text-[#4B5563]"
           >
             {label}
           </div>
@@ -82,9 +82,9 @@ export function LifestyleCalendar({
           const isSelected = cell.dateKey === selectedDateKey;
           const isToday = cell.dateKey === todayKey;
 
-          let dotClass = 'bg-zinc-200';
+          let dotClass = 'bg-[#A9BED0]';
           if (entry) {
-            dotClass = entry.skipped ? 'bg-zinc-400' : 'bg-emerald-600';
+            dotClass = entry.skipped ? 'bg-[#7A4E1D]' : 'bg-[#2E5A44]';
           }
 
           return (
@@ -95,20 +95,20 @@ export function LifestyleCalendar({
               aria-pressed={isSelected}
               className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 transition-colors ${
                 isSelected
-                  ? 'bg-zinc-900 text-white'
+                  ? 'bg-[#263D5A] text-white'
                   : isToday
-                    ? 'bg-zinc-100 text-zinc-900 hover:bg-zinc-200/70'
+                    ? 'border border-[#263D5A] bg-[#EBF1F6] text-[#111827]'
                     : cell.isCurrentMonth
-                      ? 'text-zinc-800 hover:bg-zinc-50'
-                      : 'text-zinc-300 hover:bg-zinc-50'
+                      ? 'text-[#111827] hover:bg-[#F1F3F5]'
+                      : 'text-[#667085] hover:bg-[#F1F3F5]'
               }`}
             >
-              <span className="tabular-nums text-xs font-medium">
+              <span className="tabular-nums text-sm font-medium">
                 {cell.dayNumber}
               </span>
               <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isSelected && !entry ? 'bg-zinc-500' : dotClass
+                className={`h-2 w-2 rounded-full ${
+                  isSelected && !entry ? 'bg-white/60' : dotClass
                 }`}
               />
             </button>

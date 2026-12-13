@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import {
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
   Droplets,
   FlaskConical,
   Info,
+  Lock,
   Sparkles,
   Sun,
 } from 'lucide-react';
@@ -16,18 +18,32 @@ import {
 } from '../../data/treatmentGuides';
 import type { ProductCategory, RoutineStepDefinition } from '../../types/routine';
 import { formatTimestampTime } from '../../utils/dateUtils';
+import { AlertBanner } from '../Alert/AlertBanner';
 
 interface RoutineStepCardProps {
   step: RoutineStepDefinition;
   isCompleted: boolean;
   isCurrent: boolean;
   isDisabled?: boolean;
+  readOnly?: boolean;
   completedAt?: string;
   onToggle: (stepId: string) => void;
 }
 
-function ProductCategoryIcon({ category }: { category: ProductCategory }) {
-  const iconClass = 'h-4 w-4 text-zinc-600';
+function ProductCategoryIcon({
+  category,
+  isCompleted,
+  isCurrent,
+}: {
+  category: ProductCategory;
+  isCompleted: boolean;
+  isCurrent: boolean;
+}) {
+  const iconClass = isCompleted
+    ? 'h-5 w-5 text-[#2E5A44]'
+    : isCurrent
+      ? 'h-5 w-5 text-[#263D5A]'
+      : 'h-5 w-5 text-[#587A9B]';
   switch (category) {
     case 'cleanser':
       return <Droplets className={iconClass} />;
@@ -47,6 +63,7 @@ export function RoutineStepCard({
   isCompleted,
   isCurrent,
   isDisabled = false,
+  readOnly = false,
   completedAt,
   onToggle,
 }: RoutineStepCardProps) {
@@ -57,93 +74,115 @@ export function RoutineStepCard({
       ? TREATMENT_GUIDES[step.productId]
       : null;
 
+  const isLocked = !readOnly && !isCompleted && !isCurrent && isDisabled;
+
+  const cardSurface = isCompleted
+    ? 'border-[#B5CBBF] bg-[#EAF1ED]'
+    : isCurrent
+      ? 'border-[#587A9B] bg-white shadow-[0_2px_6px_rgba(38,61,90,0.08)]'
+      : isLocked
+        ? 'border-[#D1D5DB] bg-[#F1F3F5]/60'
+        : 'border-[#D1D5DB] bg-white';
+
   return (
-    <div
-      className={`rounded-2xl border p-4 transition-all duration-200 ${
-        isCompleted
-          ? 'border-emerald-200/70 bg-emerald-50/40'
-          : isCurrent
-            ? 'border-zinc-300 bg-white ring-1 ring-zinc-900/5'
-            : 'border-zinc-200/80 bg-white/80'
-      }`}
-    >
+    <div className={`rounded-2xl border p-4 transition-all ${cardSurface}`}>
       <div className="flex items-start gap-3.5">
-        {/* Product placeholder / category visual */}
         <div
-          className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+          className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
             isCompleted
-              ? 'border-emerald-200 bg-emerald-100/60'
-              : 'border-zinc-200/80 bg-zinc-50'
+              ? 'border-[#B5CBBF] bg-white'
+              : isCurrent
+                ? 'border-[#A9BED0] bg-[#A9BED0]/25'
+                : 'border-[#D1D5DB] bg-white'
           }`}
           aria-hidden="true"
         >
-          <ProductCategoryIcon category={step.category} />
+          <ProductCategoryIcon
+            category={step.category}
+            isCompleted={isCompleted}
+            isCurrent={isCurrent}
+          />
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="tabular-nums text-[11px] font-semibold tracking-wider text-zinc-400">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="tabular-nums text-xs font-semibold tracking-wider text-[#4B5563]">
               STEP {stepNumFormatted}
             </span>
-            {isCurrent && !isCompleted && (
-              <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-700">
-                Up next
+
+            {isCompleted ? (
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#B5CBBF] bg-white px-2 py-0.5 text-xs font-semibold text-[#2E5A44]">
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Completed
+              </span>
+            ) : isCurrent ? (
+              <span className="rounded-lg border border-[#A9BED0] bg-[#A9BED0]/25 px-2.5 py-0.5 text-xs font-semibold text-[#263D5A]">
+                Up Next
+              </span>
+            ) : isLocked ? (
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#D1D5DB] bg-white px-2 py-0.5 text-xs font-medium text-[#4B5563]">
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                Locked
+              </span>
+            ) : (
+              <span className="rounded-lg border border-[#D1D5DB] bg-[#F1F3F5] px-2 py-0.5 text-xs font-medium text-[#4B5563]">
+                Upcoming
               </span>
             )}
           </div>
 
           <h3
-            className={`mt-1 text-base font-semibold leading-snug ${
-              isCompleted ? 'text-zinc-500 line-through decoration-zinc-300' : 'text-zinc-900'
+            className={`mt-1.5 text-base font-semibold leading-snug ${
+              isCompleted ? 'text-[#2E5A44]' : 'text-[#111827]'
             }`}
           >
             {step.title}
           </h3>
 
           <p
-            className={`mt-0.5 text-sm font-medium ${
-              isCompleted ? 'text-zinc-400' : 'text-emerald-800'
+            className={`mt-0.5 text-sm font-semibold ${
+              isCompleted
+                ? 'text-[#2E5A44]'
+                : isCurrent
+                  ? 'text-[#263D5A]'
+                  : 'text-[#587A9B]'
             }`}
           >
             {step.productName}
           </p>
 
-          <p
-            className={`mt-1.5 text-sm leading-relaxed ${
-              isCompleted ? 'text-zinc-400' : 'text-zinc-600'
-            }`}
-          >
+          <p className="mt-1.5 text-[15px] leading-relaxed text-[#4B5563]">
             {step.instruction}
           </p>
 
           {step.safetyNote && !isCompleted && (
-            <div className="mt-2.5 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3 py-2 text-xs leading-relaxed text-amber-900">
+            <AlertBanner variant="warning" title="Warning" className="mt-3">
               {step.safetyNote}
-            </div>
+            </AlertBanner>
           )}
 
           {guide && (
-            <div className="mt-2.5">
+            <div className="mt-3">
               <button
                 type="button"
                 onClick={() => setShowGuide((v) => !v)}
                 aria-expanded={showGuide}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-sm font-medium text-[#275382] hover:bg-[#EBF2F8]"
               >
-                <Info className="h-3.5 w-3.5" />
+                <Info className="h-4 w-4" aria-hidden="true" />
                 <span>Application guide ({guide.amountSummary})</span>
                 {showGuide ? (
-                  <ChevronUp className="h-3.5 w-3.5" />
+                  <ChevronUp className="h-4 w-4" />
                 ) : (
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <ChevronDown className="h-4 w-4" />
                 )}
               </button>
 
               {showGuide && (
-                <div className="mt-2 space-y-2.5 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-3.5 text-xs text-zinc-700">
+                <div className="mt-2.5 space-y-3 rounded-2xl border border-[#B8CCE0] bg-[#EBF2F8] p-3.5 text-sm text-[#111827]">
                   <div>
-                    <p className="font-semibold text-zinc-900">How much</p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-zinc-600">
+                    <p className="font-semibold text-[#275382]">How much</p>
+                    <ul className="mt-1 list-disc space-y-1 pl-4 text-[#111827]">
                       {guide.howMuch.map((item) => (
                         <li key={item}>{item}</li>
                       ))}
@@ -151,8 +190,10 @@ export function RoutineStepCard({
                   </div>
 
                   <div>
-                    <p className="font-semibold text-zinc-900">Where to apply</p>
-                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-zinc-600">
+                    <p className="font-semibold text-[#275382]">
+                      Where to apply
+                    </p>
+                    <ul className="mt-1 list-disc space-y-1 pl-4 text-[#111827]">
                       {guide.whereToApply.map((item) => (
                         <li key={item}>{item}</li>
                       ))}
@@ -161,8 +202,10 @@ export function RoutineStepCard({
 
                   {guide.avoidAreas && (
                     <div>
-                      <p className="font-semibold text-rose-800">Avoid these areas</p>
-                      <ul className="mt-1 list-disc space-y-0.5 pl-4 text-zinc-600">
+                      <p className="font-semibold text-[#93372E]">
+                        Avoid these areas
+                      </p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#111827]">
                         {guide.avoidAreas.map((item) => (
                           <li key={item}>{item}</li>
                         ))}
@@ -171,13 +214,15 @@ export function RoutineStepCard({
                   )}
 
                   {guide.extraTip && (
-                    <p className="rounded-xl border border-zinc-200/70 bg-white px-2.5 py-2 text-[11px] leading-relaxed text-zinc-600">
-                      <span className="font-semibold text-zinc-800">Tip: </span>
+                    <p className="rounded-xl border border-[#B8CCE0] bg-white px-3 py-2 text-sm leading-relaxed text-[#111827]">
+                      <span className="font-semibold text-[#275382]">
+                        Tip:{' '}
+                      </span>
                       {guide.extraTip}
                     </p>
                   )}
 
-                  <p className="text-[11px] leading-relaxed text-zinc-400">
+                  <p className="text-xs leading-relaxed text-[#4B5563]">
                     {APPLICATION_GUIDANCE_DISCLAIMER}
                   </p>
                 </div>
@@ -185,47 +230,50 @@ export function RoutineStepCard({
             </div>
           )}
 
-          <div className="mt-3.5 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              disabled={isDisabled}
-              onClick={() => onToggle(step.id)}
-              aria-pressed={isCompleted}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 ${
-                isCompleted
-                  ? 'border border-emerald-200 bg-white text-emerald-800 hover:bg-emerald-50'
-                  : isCurrent
-                    ? 'bg-zinc-900 text-white hover:bg-zinc-800'
-                    : 'border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100'
-              }`}
-            >
-              <span
-                className={`flex h-4 w-4 items-center justify-center rounded border transition-colors ${
+          {!readOnly && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+              <button
+                type="button"
+                disabled={isDisabled}
+                onClick={() => onToggle(step.id)}
+                aria-pressed={isCompleted}
+                className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed ${
                   isCompleted
-                    ? 'border-emerald-700 bg-emerald-700 text-white'
+                    ? 'border border-[#B5CBBF] bg-white text-[#2E5A44] hover:bg-[#EAF1ED] disabled:opacity-70'
                     : isCurrent
-                      ? 'border-zinc-500 bg-transparent'
-                      : 'border-zinc-300 bg-white'
+                      ? 'w-full sm:w-auto bg-[#263D5A] text-white hover:bg-[#1E3149]'
+                      : 'border border-[#D1D5DB] bg-white text-[#4B5563] disabled:opacity-80'
                 }`}
               >
-                {isCompleted && <Check className="h-3 w-3 stroke-[2.5]" />}
-              </span>
-              <span>{isCompleted ? 'Completed' : 'Mark as completed'}</span>
-            </button>
+                <span
+                  className={`flex h-4 w-4 items-center justify-center rounded border ${
+                    isCompleted
+                      ? 'border-[#2E5A44] bg-[#2E5A44] text-white'
+                      : isCurrent
+                        ? 'border-white/70 bg-transparent'
+                        : 'border-[#A9BED0] bg-[#F7F8FA]'
+                  }`}
+                >
+                  {isCompleted && <Check className="h-3 w-3 stroke-[2.5]" />}
+                </span>
+                <span>
+                  {isCompleted
+                    ? isDisabled
+                      ? 'Completed (undo next first)'
+                      : 'Completed · Tap to undo'
+                    : isLocked
+                      ? 'Complete previous step first'
+                      : 'Mark as completed'}
+                </span>
+              </button>
 
-            {isCompleted && completedAt && (
-              <span className="tabular-nums text-[11px] text-zinc-400">
-                {formatTimestampTime(completedAt)} ·{' '}
-                {isDisabled ? 'Undo next step first' : 'Tap to undo'}
-              </span>
-            )}
-
-            {!isCompleted && isDisabled && (
-              <span className="text-[11px] text-zinc-400">
-                Complete previous step first
-              </span>
-            )}
-          </div>
+              {isCompleted && completedAt && (
+                <span className="tabular-nums text-xs font-medium text-[#2E5A44]">
+                  {formatTimestampTime(completedAt)}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

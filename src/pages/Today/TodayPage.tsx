@@ -1,33 +1,42 @@
 import { useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
-import { NextUpCard } from '../../components/RoutineCard/NextUpCard';
-import { RoutineCard } from '../../components/RoutineCard/RoutineCard';
+import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { AlertBanner } from '../../components/Alert/AlertBanner';
+import { DailyCheckInCard } from '../../components/Lifestyle/DailyCheckInCard';
+import { DailyOverviewCard } from '../../components/Overview/DailyOverviewCard';
 import {
   WeeklyConsistencyStrip,
   type WeeklyConsistencyDay,
 } from '../../components/ProgressIndicator/ProgressBar';
+import { RoutineCard } from '../../components/RoutineCard/RoutineCard';
 import { MEDICAL_DISCLAIMER, WEEKDAY_LABELS } from '../../data/routineSchedule';
+import { computeDailyOverview } from '../../services/insightsService';
 import { routineService } from '../../services/routineService';
-import { computeDayHistoryStatus } from '../../services/trackingService';
+import {
+  buildRecordId,
+  computeDayHistoryStatus,
+  createEmptyRecord,
+} from '../../services/trackingService';
+import type { DailyLifestyleEntry } from '../../types/lifestyle';
 import type { RoutineSessionType, Weekday } from '../../types/routine';
 import type { AppSettings, RoutineRecord } from '../../types/tracking';
 import {
+  addLocalDays,
+  formatLocalDateKey,
+  formatMinutesReadable,
   formatReadableDate,
-  formatShortTime,
-  formatTimestampTime,
   getContextualGreeting,
   getCurrentWeekLocalDateKeys,
+  getLocalWeekday,
+  getMinutesSinceMidnight,
   parseLocalDateKey,
 } from '../../utils/dateUtils';
 
 interface TodayPageProps {
   now: Date;
   todayKey: string;
-  todayWeekday: Weekday;
   settings: AppSettings;
   records: Record<string, RoutineRecord>;
-  todayMorningRecord: RoutineRecord;
-  todayNightRecord: RoutineRecord;
+  dailyEntries: Record<string, DailyLifestyleEntry>;
   earliestTrackedDateKey: string | null;
   onToggleStep: (
     dateKey: string,
@@ -45,42 +54,73 @@ interface TodayPageProps {
     weekday: Weekday,
     session: RoutineSessionType
   ) => void;
+  onSaveDaily: (
+    dateKey: string,
+    patch: Omit<DailyLifestyleEntry, 'dateKey' | 'createdAt' | 'updatedAt'>
+  ) => void;
+  onDeleteDaily: (dateKey: string) => void;
 }
 
 export function TodayPage({
   now,
   todayKey,
-  todayWeekday,
   settings,
   records,
-  todayMorningRecord,
-  todayNightRecord,
+  dailyEntries,
   earliestTrackedDateKey,
   onToggleStep,
   onSkipRoutine,
   onUndoSkip,
+  onSaveDaily,
+  onDeleteDaily,
 }: TodayPageProps) {
-  const [showLateMorning, setShowLateMorning] = useState(false);
+  const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
 
-  const context = routineService.getActiveContext(
-    now,
-    settings.timeWindows,
-    todayMorningRecord,
-    todayNightRecord,
-    settings.scheduleConfig
-  );
+  const selectedDate = parseLocalDateKey(selectedDateKey);
+  const selectedWeekday = getLocalWeekday(selectedDate);
+  const isToday = selectedDateKey === todayKey;
+  const isPastDate = selectedDateKey < todayKey;
+  const isFutureDate = selectedDateKey > todayKey;
 
   const greeting = getContextualGreeting(now);
-  const weekdayLabel = WEEKDAY_LABELS[todayWeekday];
-  const readableDate = formatReadableDate(now);
-  const currentTime = formatShortTime(now);
+  const weekdayLabel = WEEKDAY_LABELS[selectedWeekday];
+  const readableDate = formatReadableDate(selectedDate);
 
-  const completedRoutinesToday =
-    (todayMorningRecord.status === 'completed' ? 1 : 0) +
-    (todayNightRecord.status === 'completed' ? 1 : 0);
+  const nowIso = now.toISOString();
+  const morningRecord =
+    records[buildRecordId(selectedDateKey, 'morning')] ??
+    createEmptyRecord(
+      selectedDateKey,
+      selectedWeekday,
+      'morning',
+      nowIso,
+      settings.scheduleConfig
+    );
+  const nightRecord =
+    records[buildRecordId(selectedDateKey, 'night')] ??
+    createEmptyRecord(
+      selectedDateKey,
+      selectedWeekday,
+      'night',
+      nowIso,
+      settings.scheduleConfig
+    );
 
-  // Build current week consistency strip in Monday–Sunday (M T W T F S S) order
-  const weekKeys = getCurrentWeekLocalDateKeys(now);
+  const selectedLifestyleEntry = dailyEntries[selectedDateKey];
+
+  const completedRoutinesForDay =
+    (morningRecord.status === 'completed' ? 1 : 0) +
+    (nightRecord.status === 'completed' ? 1 : 0);
+
+  const dailyOverview = computeDailyOverview(
+    selectedWeekday,
+    settings.scheduleConfig,
+    morningRecord,
+    nightRecord,
+    selectedLifestyleEntry
+  );
+
+  const weekKeys = getCurrentWeekLocalDateKeys(selectedDate);
   const weeklyDays: WeeklyConsistencyDay[] = weekKeys.map((dateKey) => {
     const d = parseLocalDateKey(dateKey);
     const shortLabel = d
@@ -95,239 +135,248 @@ export function TodayPage({
         todayKey,
         earliestTrackedDateKey
       ),
-      isToday: dateKey === todayKey,
+      isToday: dateKey === selectedDateKey,
     };
   });
 
   const isBeforeConfiguredStart =
     Boolean(settings.scheduleConfig.startDateKey) &&
-    todayKey < settings.scheduleConfig.startDateKey;
+    selectedDateKey < settings.scheduleConfig.startDateKey;
 
-  const primaryRecord =
-    context.primarySession === 'morning'
-      ? todayMorningRecord
-      : context.primarySession === 'night'
-        ? todayNightRecord
-        : null;
+  const currentMinutes = getMinutesSinceMidnight(now);
+  const morningTimeLabel = `${formatMinutesReadable(
+    settings.timeWindows.morningStartMinutes
+  )} – ${formatMinutesReadable(settings.timeWindows.morningEndMinutes)}`;
+  const nightTimeLabel = `${formatMinutesReadable(
+    settings.timeWindows.nightStartMinutes
+  )} – ${formatMinutesReadable(settings.timeWindows.nightEndMinutes)}${
+    settings.timeWindows.nightEndMinutes <
+    settings.timeWindows.nightStartMinutes
+      ? ' (next day)'
+      : ''
+  }`;
 
-  const showMorningLatePromptInNight =
-    context.period === 'night' &&
-    todayMorningRecord.status !== 'completed' &&
-    todayMorningRecord.status !== 'skipped';
+  // Past dates and past/current time windows are editable; future dates/times are viewable-only.
+  const isMorningFuture =
+    isFutureDate ||
+    (isToday && currentMinutes < settings.timeWindows.morningStartMinutes);
+  const isNightFuture =
+    isFutureDate ||
+    (isToday && currentMinutes < settings.timeWindows.nightStartMinutes);
+
+  const morningSteps = routineService.getSteps(
+    selectedWeekday,
+    'morning',
+    settings.scheduleConfig
+  );
+  const morningLabel = routineService.getLabel(
+    selectedWeekday,
+    'morning',
+    settings.scheduleConfig
+  );
+  const nightSteps = routineService.getSteps(
+    selectedWeekday,
+    'night',
+    settings.scheduleConfig
+  );
+  const nightLabel = routineService.getLabel(
+    selectedWeekday,
+    'night',
+    settings.scheduleConfig
+  );
+
+  const handlePrevDay = () => {
+    setSelectedDateKey(formatLocalDateKey(addLocalDays(selectedDate, -1)));
+  };
+
+  const handleNextDay = () => {
+    setSelectedDateKey(formatLocalDateKey(addLocalDays(selectedDate, 1)));
+  };
+
+  const handleJumpToday = () => {
+    setSelectedDateKey(todayKey);
+  };
 
   return (
     <div className="space-y-5">
-      {/* Top contextual header */}
-      <header className="space-y-3 pt-1">
-        <div className="flex items-center justify-between text-xs font-medium tracking-wider text-zinc-400">
-          <span className="uppercase">{weekdayLabel}</span>
-          <span className="tabular-nums">{currentTime}</span>
-        </div>
-
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
-            {greeting}
-          </h1>
-          <p className="mt-0.5 text-sm text-zinc-500">{readableDate}</p>
-        </div>
-
-        {/* Today's progress & 7-day consistency summary */}
-        <div className="flex items-center justify-between gap-4 rounded-2xl border border-zinc-200/80 bg-white px-4 py-3">
+      {/* Top contextual header + date switcher */}
+      <header className="space-y-4 pt-1">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-              Today
+            <h1 className="font-display text-[28px] font-semibold tracking-tight text-[#111827]">
+              {isToday ? greeting : isPastDate ? 'Past routine.' : 'Upcoming.'}
+            </h1>
+            <p className="mt-0.5 text-sm text-[#4B5563]">
+              {isToday
+                ? 'Follow your morning, night, and daily check-in.'
+                : isPastDate
+                  ? 'Review or edit this day’s routines and check-in.'
+                  : 'Preview scheduled routines for this upcoming date.'}
             </p>
-            <p className="mt-0.5 text-sm font-medium text-zinc-800">
-              {completedRoutinesToday} of 2 routines done
+          </div>
+          {!isToday && (
+            <button
+              type="button"
+              onClick={handleJumpToday}
+              className="mt-1 inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-[#263D5A] bg-[#263D5A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1E3149]"
+            >
+              <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+              Today
+            </button>
+          )}
+        </div>
+
+        {/* Date change control */}
+        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#D1D5DB] bg-white px-2.5 py-2 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+          <button
+            type="button"
+            onClick={handlePrevDay}
+            aria-label="Previous day"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] text-[#111827] hover:bg-[#EBF1F6]"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+
+          <div className="min-w-0 flex-1 text-center">
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <span className="text-[15px] font-semibold text-[#111827]">
+                {readableDate}
+              </span>
+              <span className="text-sm font-medium text-[#4B5563]">
+                · {weekdayLabel}
+              </span>
+            </div>
+            <p className="text-[11px] font-normal text-[#6B7280]">
+              {isToday
+                ? 'Today'
+                : isPastDate
+                  ? 'Past · Editable'
+                  : 'Future · Viewable'}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleNextDay}
+            aria-label="Next day"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] text-[#111827] hover:bg-[#EBF1F6]"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Day progress & 7-day consistency summary */}
+        <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#D1D5DB] bg-white px-4 py-3.5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#4B5563]">
+              {isToday ? 'Today' : isPastDate ? 'Recorded' : 'Scheduled'}
+            </p>
+            <p className="mt-0.5 text-[15px] font-semibold text-[#111827]">
+              {completedRoutinesForDay} of 2 routines done
             </p>
           </div>
           <WeeklyConsistencyStrip days={weeklyDays} />
         </div>
 
+        <DailyOverviewCard overview={dailyOverview} />
+
         {isBeforeConfiguredStart && (
-          <div className="rounded-2xl border border-zinc-200/80 bg-white px-4 py-2.5 text-xs text-zinc-600">
+          <AlertBanner variant="info" title="Upcoming start">
             Your routine is scheduled to start on{' '}
-            <span className="font-medium text-zinc-900">
+            <span className="font-semibold">
               {formatReadableDate(
                 parseLocalDateKey(settings.scheduleConfig.startDateKey)
               )}
             </span>
-            . You can still follow along today if you&apos;d like.
-          </div>
+            . You can still follow along if you&apos;d like.
+          </AlertBanner>
         )}
       </header>
 
-      {/* Primary routine or midday completed summary */}
-      {context.primarySession && primaryRecord ? (
-        <RoutineCard
-          session={context.primarySession}
-          label={context.primaryLabel}
-          steps={context.primarySteps}
-          record={primaryRecord}
-          subtitle={
-            context.period === 'midday' && context.primarySession === 'morning'
-              ? 'Still pending from this morning — complete or mark as skipped.'
-              : undefined
-          }
-          onToggleStep={(stepId) =>
-            onToggleStep(
-              context.primaryDateKey,
-              context.primaryWeekday,
-              context.primarySession!,
-              stepId
-            )
-          }
-          onSkipRoutine={() =>
-            onSkipRoutine(
-              context.primaryDateKey,
-              context.primaryWeekday,
-              context.primarySession!
-            )
-          }
-          onUndoSkip={() =>
-            onUndoSkip(
-              context.primaryDateKey,
-              context.primaryWeekday,
-              context.primarySession!
-            )
-          }
-        />
-      ) : (
-        <section className="rounded-3xl border border-zinc-200/90 bg-white p-5">
-          <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-semibold text-zinc-900">
-                {context.period === 'midday'
-                  ? todayMorningRecord.status === 'completed'
-                    ? 'Morning routine completed.'
-                    : 'Morning routine skipped.'
-                  : 'Resting hours'}
-              </h2>
-              <p className="mt-0.5 text-sm text-zinc-500">
-                {context.period === 'midday'
-                  ? todayMorningRecord.completedAt
-                    ? `Completed at ${formatTimestampTime(todayMorningRecord.completedAt)}. Your evening routine is up next.`
-                    : 'Your evening routine is scheduled for tonight.'
-                  : 'Your next routine starts in the morning.'}
-              </p>
-            </div>
-          </div>
-
-          {context.period === 'midday' && (
-            <div className="mt-3 border-t border-zinc-100 pt-3">
-              <button
-                type="button"
-                onClick={() => setShowLateMorning((v) => !v)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-800"
-              >
-                {showLateMorning ? (
-                  <>
-                    <ChevronUp className="h-3.5 w-3.5" />
-                    Hide morning routine
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="h-3.5 w-3.5" />
-                    Review or edit morning routine
-                  </>
-                )}
-              </button>
-              {showLateMorning && (
-                <div className="mt-3">
-                  <RoutineCard
-                    session="morning"
-                    label={routineService.getLabel(
-                      todayWeekday,
-                      'morning',
-                      settings.scheduleConfig
-                    )}
-                    steps={routineService.getSteps(
-                      todayWeekday,
-                      'morning',
-                      settings.scheduleConfig
-                    )}
-                    record={todayMorningRecord}
-                    onToggleStep={(stepId) =>
-                      onToggleStep(todayKey, todayWeekday, 'morning', stepId)
-                    }
-                    onSkipRoutine={() =>
-                      onSkipRoutine(todayKey, todayWeekday, 'morning')
-                    }
-                    onUndoSkip={() =>
-                      onUndoSkip(todayKey, todayWeekday, 'morning')
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Optional late morning logging during night window if morning wasn't recorded */}
-      {showMorningLatePromptInNight && (
-        <section className="rounded-2xl border border-zinc-200/80 bg-white/80 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold text-zinc-800">
-                Morning routine not recorded
-              </p>
-              <p className="text-xs text-zinc-500">
-                Log what you completed earlier or mark it as skipped.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowLateMorning((v) => !v)}
-              className="shrink-0 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-            >
-              {showLateMorning ? 'Hide' : 'Record'}
-            </button>
-          </div>
-          {showLateMorning && (
-            <div className="mt-3">
-              <RoutineCard
-                session="morning"
-                label={routineService.getLabel(
-                  todayWeekday,
-                  'morning',
-                  settings.scheduleConfig
-                )}
-                steps={routineService.getSteps(
-                  todayWeekday,
-                  'morning',
-                  settings.scheduleConfig
-                )}
-                record={todayMorningRecord}
-                onToggleStep={(stepId) =>
-                  onToggleStep(todayKey, todayWeekday, 'morning', stepId)
-                }
-                onSkipRoutine={() =>
-                  onSkipRoutine(todayKey, todayWeekday, 'morning')
-                }
-                onUndoSkip={() =>
-                  onUndoSkip(todayKey, todayWeekday, 'morning')
-                }
-              />
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Next Up preview */}
-      <NextUpCard
-        session={context.nextUp.session}
-        weekday={context.nextUp.weekday}
-        isTomorrow={context.nextUp.isTomorrow}
-        label={context.nextUp.label}
-        steps={context.nextUp.steps}
+      {/* Morning routine */}
+      <RoutineCard
+        session="morning"
+        label={morningLabel}
+        steps={morningSteps}
+        record={morningRecord}
+        timeWindowLabel={morningTimeLabel}
+        readOnly={isMorningFuture}
+        statusBadgeOverride={isMorningFuture ? 'Upcoming' : undefined}
+        subtitle={
+          isMorningFuture
+            ? isToday
+              ? `Starts at ${formatMinutesReadable(
+                  settings.timeWindows.morningStartMinutes
+                )}. Preview steps below.`
+              : 'Future routine — viewable only.'
+            : undefined
+        }
+        onToggleStep={(stepId) =>
+          onToggleStep(selectedDateKey, selectedWeekday, 'morning', stepId)
+        }
+        onSkipRoutine={() =>
+          onSkipRoutine(selectedDateKey, selectedWeekday, 'morning')
+        }
+        onUndoSkip={() =>
+          onUndoSkip(selectedDateKey, selectedWeekday, 'morning')
+        }
       />
 
+      {/* Night routine */}
+      <RoutineCard
+        session="night"
+        label={nightLabel}
+        steps={nightSteps}
+        record={nightRecord}
+        timeWindowLabel={nightTimeLabel}
+        readOnly={isNightFuture}
+        statusBadgeOverride={isNightFuture ? 'Upcoming' : undefined}
+        subtitle={
+          isNightFuture
+            ? isToday
+              ? `Starts at ${formatMinutesReadable(
+                  settings.timeWindows.nightStartMinutes
+                )}. Preview steps below.`
+              : 'Future routine — viewable only.'
+            : undefined
+        }
+        onToggleStep={(stepId) =>
+          onToggleStep(selectedDateKey, selectedWeekday, 'night', stepId)
+        }
+        onSkipRoutine={() =>
+          onSkipRoutine(selectedDateKey, selectedWeekday, 'night')
+        }
+        onUndoSkip={() =>
+          onUndoSkip(selectedDateKey, selectedWeekday, 'night')
+        }
+      />
+
+      {/* Daily Lifestyle Check-in right after Night routine */}
+      {isFutureDate ? (
+        <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#4B5563]">
+            Daily Check-in
+          </p>
+          <h2 className="mt-0.5 font-display text-xl font-semibold text-[#263D5A]">
+            {readableDate}
+          </h2>
+          <p className="mt-2 text-sm text-[#4B5563]">
+            Lifestyle check-in will be available on or after {readableDate}.
+          </p>
+        </section>
+      ) : (
+        <DailyCheckInCard
+          key={selectedDateKey}
+          dateKey={selectedDateKey}
+          isToday={isToday}
+          existingEntry={selectedLifestyleEntry}
+          onSave={onSaveDaily}
+          onDelete={onDeleteDaily}
+        />
+      )}
+
       {/* Subtle medical disclaimer */}
-      <p className="px-1 text-center text-[11px] leading-relaxed text-zinc-400">
+      <p className="px-1 text-center text-xs leading-relaxed text-[#4B5563]">
         {MEDICAL_DISCLAIMER}
       </p>
     </div>

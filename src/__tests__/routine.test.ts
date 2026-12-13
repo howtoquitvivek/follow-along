@@ -366,5 +366,25 @@ describe('Tracking, Undo, Skip, and Statistics', () => {
         nightStartMinutes: 18 * 60,
       })
     ).not.toBeNull();
+    // Overnight night end that overlaps morning start should fail
+    expect(
+      validateTimeWindows({
+        ...DEFAULT_TIME_WINDOWS,
+        morningStartMinutes: 5 * 60,
+        nightStartMinutes: 18 * 60,
+        nightEndMinutes: 6 * 60,
+      })
+    ).not.toBeNull();
+  });
+
+  it('treats overnight window (6:00 PM - 1:00 AM) as night before 1:00 AM', () => {
+    const afterMidnight = new Date(2026, 11, 8, 0, 30, 0); // 12:30 AM
+    const afterNightEnd = new Date(2026, 11, 8, 1, 15, 0); // 1:15 AM
+    expect(
+      determineActiveContext(afterMidnight, DEFAULT_TIME_WINDOWS).period
+    ).toBe('night');
+    expect(
+      determineActiveContext(afterNightEnd, DEFAULT_TIME_WINDOWS).period
+    ).toBe('late_night');
   });
 });

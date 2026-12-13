@@ -91,11 +91,20 @@ export class StorageService {
     }
     try {
       const parsed = JSON.parse(raw) as Partial<AppSettings>;
+      const mergedWindows = {
+        ...DEFAULT_TIME_WINDOWS,
+        ...(parsed.timeWindows ?? {}),
+      };
+      // Migrate exact previous default windows (5am-12pm / 6pm-11:59pm) to new defaults
+      const isLegacyDefault =
+        mergedWindows.morningStartMinutes === 300 &&
+        mergedWindows.morningEndMinutes === 720 &&
+        mergedWindows.nightStartMinutes === 1080 &&
+        mergedWindows.nightEndMinutes === 1439;
       return {
-        timeWindows: {
-          ...DEFAULT_TIME_WINDOWS,
-          ...(parsed.timeWindows ?? {}),
-        },
+        timeWindows: isLegacyDefault
+          ? { ...DEFAULT_TIME_WINDOWS }
+          : mergedWindows,
         scheduleConfig: {
           ...DEFAULT_SCHEDULE_CONFIG,
           ...(parsed.scheduleConfig ?? {}),

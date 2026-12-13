@@ -13,7 +13,7 @@ export function useAndroidBridge(
 
     StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
     StatusBar.setStyle({ style: Style.Light }).catch(() => {});
-    StatusBar.setBackgroundColor({ color: '#F7F8F7' }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: '#F7F8FA' }).catch(() => {});
   }, []);
 
   useEffect(() => {

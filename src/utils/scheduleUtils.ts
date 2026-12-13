@@ -75,8 +75,14 @@ export function validateTimeWindows(config: TimeWindowConfig): string | null {
   if (config.morningEndMinutes > config.nightStartMinutes) {
     return 'Morning end time cannot be later than night start time.';
   }
-  if (config.nightStartMinutes >= config.nightEndMinutes) {
-    return 'Night start time must be earlier than night end time.';
+  if (config.nightEndMinutes === config.nightStartMinutes) {
+    return 'Night start time and night end time cannot be the same.';
+  }
+  if (
+    config.nightEndMinutes < config.nightStartMinutes &&
+    config.nightEndMinutes > config.morningStartMinutes
+  ) {
+    return 'Overnight night end time cannot be later than morning start time.';
   }
   return null;
 }
@@ -98,10 +104,13 @@ export function getTimePeriod(
   ) {
     return 'midday';
   }
-  if (
-    mins >= timeWindows.nightStartMinutes &&
-    mins <= timeWindows.nightEndMinutes
-  ) {
+  const isNight =
+    timeWindows.nightEndMinutes >= timeWindows.nightStartMinutes
+      ? mins >= timeWindows.nightStartMinutes &&
+        mins <= timeWindows.nightEndMinutes
+      : mins >= timeWindows.nightStartMinutes ||
+        mins <= timeWindows.nightEndMinutes;
+  if (isNight) {
     return 'night';
   }
   return 'late_night';

@@ -8,9 +8,9 @@ import type {
 
 export const DEFAULT_TIME_WINDOWS: TimeWindowConfig = {
   morningStartMinutes: 5 * 60,       // 5:00 AM
-  morningEndMinutes: 12 * 60,        // 12:00 PM
+  morningEndMinutes: 13 * 60,        // 1:00 PM
   nightStartMinutes: 18 * 60,        // 6:00 PM
-  nightEndMinutes: 23 * 60 + 59,     // 11:59 PM
+  nightEndMinutes: 1 * 60,           // 1:00 AM (next day)
 };
 
 export const DEFAULT_SCHEDULE_CONFIG: ScheduleConfig = {

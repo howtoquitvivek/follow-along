@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, SkipForward, Trash2 } from 'lucide-react';
+import { SkipForward, Trash2 } from 'lucide-react';
 import {
   validateCigarettesInput,
   validateSleepHoursInput,
@@ -14,6 +14,7 @@ import {
   formatTimestampTime,
   parseLocalDateKey,
 } from '../../utils/dateUtils';
+import { AlertBanner } from '../Alert/AlertBanner';
 
 interface DailyCheckInCardProps {
   dateKey: string;
@@ -113,26 +114,26 @@ export function DailyCheckInCard({
   const readableDate = formatReadableDate(parseLocalDateKey(dateKey));
 
   return (
-    <section className="rounded-3xl border border-zinc-200/90 bg-white p-5">
+    <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#4B5563]">
             Daily Check-in
           </p>
-          <h2 className="mt-0.5 text-lg font-semibold text-zinc-900">
+          <h2 className="mt-0.5 font-display text-xl font-semibold text-[#111827]">
             {isToday ? 'Today' : readableDate}
           </h2>
           {isToday && (
-            <p className="text-xs text-zinc-500">{readableDate}</p>
+            <p className="text-sm text-[#4B5563]">{readableDate}</p>
           )}
         </div>
 
         {existingEntry && (
           <span
-            className={`rounded-lg px-2.5 py-1 text-xs font-medium ${
+            className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
               existingEntry.skipped
-                ? 'bg-zinc-100 text-zinc-600'
-                : 'border border-emerald-200/80 bg-emerald-50 text-emerald-800'
+                ? 'border border-[#D1D5DB] bg-[#F1F3F5] text-[#4B5563]'
+                : 'border border-[#B5CBBF] bg-[#EAF1ED] text-[#2E5A44]'
             }`}
           >
             {existingEntry.skipped ? 'Skipped' : 'Logged'}
@@ -141,13 +142,10 @@ export function DailyCheckInCard({
       </div>
 
       {existingEntry && !existingEntry.skipped && (
-        <div className="mt-3 flex items-center gap-2 rounded-2xl border border-emerald-200/70 bg-emerald-50/50 px-3.5 py-2 text-xs text-emerald-900">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
-          <span>
-            Last updated at {formatTimestampTime(existingEntry.updatedAt)}. You
-            can edit any field below.
-          </span>
-        </div>
+        <AlertBanner variant="success" className="mt-3">
+          Last updated at {formatTimestampTime(existingEntry.updatedAt)}. You
+          can edit any field below.
+        </AlertBanner>
       )}
 
       <form onSubmit={handleSave} className="mt-4 space-y-4">
@@ -156,7 +154,7 @@ export function DailyCheckInCard({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor={`cig-${dateKey}`}
-              className="text-xs font-medium text-zinc-800"
+              className="text-sm font-medium text-[#111827]"
             >
               How many cigarettes did you smoke today?
             </label>
@@ -164,7 +162,7 @@ export function DailyCheckInCard({
               <button
                 type="button"
                 onClick={() => setCigarettesStr('')}
-                className="text-[11px] text-zinc-400 hover:text-zinc-700"
+                className="text-xs font-semibold text-[#263D5A] hover:underline"
               >
                 Clear
               </button>
@@ -180,13 +178,13 @@ export function DailyCheckInCard({
             placeholder="Leave blank to skip"
             value={cigarettesStr}
             onChange={(e) => setCigarettesStr(e.target.value)}
-            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900"
+            className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
           />
         </div>
 
         {/* B. Masturbation */}
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-zinc-800">
+          <p className="text-sm font-medium text-[#111827]">
             Did you masturbate today?
           </p>
           <div className="flex flex-wrap gap-2">
@@ -200,10 +198,10 @@ export function DailyCheckInCard({
                   onClick={() =>
                     setMasturbation(selected ? null : opt.value)
                   }
-                  className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                     selected
-                      ? 'border-zinc-900 bg-zinc-900 text-white'
-                      : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100'
+                      ? 'border-[#263D5A] bg-[#263D5A] text-white'
+                      : 'border-[#D1D5DB] bg-[#F1F3F5] text-[#111827] hover:bg-[#EBF1F6]'
                   }`}
                 >
                   {opt.label}
@@ -217,7 +215,7 @@ export function DailyCheckInCard({
         <div className="space-y-1.5">
           <label
             htmlFor={`sleep-${dateKey}`}
-            className="block text-xs font-medium text-zinc-800"
+            className="block text-sm font-medium text-[#111827]"
           >
             How many hours did you sleep?
           </label>
@@ -231,13 +229,13 @@ export function DailyCheckInCard({
             placeholder="e.g. 6.5 (optional)"
             value={sleepStr}
             onChange={(e) => setSleepStr(e.target.value)}
-            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900"
+            className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
           />
         </div>
 
         {/* D. General wellbeing */}
         <div className="space-y-1.5">
-          <p className="text-xs font-medium text-zinc-800">How was your day?</p>
+          <p className="text-sm font-medium text-[#111827]">How was your day?</p>
           <div className="flex flex-wrap gap-1.5">
             {WELLBEING_OPTIONS.map((opt) => {
               const selected = wellbeing === opt.value;
@@ -247,10 +245,10 @@ export function DailyCheckInCard({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setWellbeing(selected ? null : opt.value)}
-                  className={`rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
                     selected
-                      ? 'border-emerald-700 bg-emerald-700 text-white'
-                      : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100'
+                      ? 'border-[#263D5A] bg-[#263D5A] text-white'
+                      : 'border-[#D1D5DB] bg-[#F1F3F5] text-[#111827] hover:bg-[#EBF1F6]'
                   }`}
                 >
                   {opt.label}
@@ -260,32 +258,23 @@ export function DailyCheckInCard({
           </div>
         </div>
 
-        {error && (
-          <p
-            role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
-          >
-            {error}
-          </p>
-        )}
+        {error && <AlertBanner variant="danger">{error}</AlertBanner>}
 
-        {savedNotice && (
-          <p className="text-xs font-medium text-emerald-700">{savedNotice}</p>
-        )}
+        {savedNotice && <AlertBanner variant="success">{savedNotice}</AlertBanner>}
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <button
             type="submit"
-            className="flex-1 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-zinc-800"
+            className="min-h-[44px] flex-1 rounded-xl bg-[#263D5A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1E3149]"
           >
             {existingEntry ? 'Update check-in' : 'Save check-in'}
           </button>
           <button
             type="button"
             onClick={handleSkip}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2.5 text-sm font-semibold text-[#4B5563] hover:bg-[#F1F3F5] hover:text-[#111827]"
           >
-            <SkipForward className="h-3.5 w-3.5" />
+            <SkipForward className="h-4 w-4" />
             Skip
           </button>
           {existingEntry && (
@@ -293,9 +282,9 @@ export function DailyCheckInCard({
               type="button"
               onClick={() => onDelete(dateKey)}
               aria-label="Delete daily entry"
-              className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50/60 px-3 py-2.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[#DDB5B0] bg-[#F7EAE8] px-3.5 py-2.5 text-sm font-semibold text-[#93372E] hover:bg-[#EEDAD7]"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-4 w-4" />
             </button>
           )}
         </div>

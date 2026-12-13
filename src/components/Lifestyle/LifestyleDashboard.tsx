@@ -44,31 +44,31 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
       : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* Smoking */}
-      <section className="rounded-3xl border border-zinc-200/90 bg-white p-5">
-        <h2 className="text-sm font-semibold text-zinc-900">Smoking</h2>
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+        <h2 className="text-lg font-semibold text-[#111827]">Smoking</h2>
         <div className="mt-3 grid grid-cols-3 gap-2.5">
-          <div className="rounded-2xl bg-zinc-50 p-3">
-            <p className="tabular-nums text-lg font-semibold text-zinc-900">
+          <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
+            <p className="tabular-nums text-lg font-semibold text-[#111827]">
               {stats.todayCigarettes !== null ? stats.todayCigarettes : '—'}
             </p>
-            <p className="text-[11px] text-zinc-500">Today</p>
+            <p className="text-xs font-medium text-[#4B5563]">Today</p>
           </div>
-          <div className="rounded-2xl bg-zinc-50 p-3">
-            <p className="tabular-nums text-lg font-semibold text-zinc-900">
+          <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
+            <p className="tabular-nums text-lg font-semibold text-[#111827]">
               {stats.weeklyCigarettesTotal}
             </p>
-            <p className="text-[11px] text-zinc-500">This week</p>
+            <p className="text-xs font-medium text-[#4B5563]">This week</p>
           </div>
-          <div className="rounded-2xl bg-zinc-50 p-3">
-            <p className="tabular-nums text-lg font-semibold text-zinc-900">
+          <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
+            <p className="tabular-nums text-lg font-semibold text-[#111827]">
               {stats.monthlyCigarettesTotal}
             </p>
-            <p className="text-[11px] text-zinc-500">This month</p>
+            <p className="text-xs font-medium text-[#4B5563]">This month</p>
           </div>
         </div>
-        <p className="mt-2.5 text-xs text-zinc-500">
+        <p className="mt-2.5 text-sm text-[#4B5563]">
           {stats.monthlyCigarettesAverage !== null
             ? `Monthly average: ${stats.monthlyCigarettesAverage} / logged day (last month total: ${stats.previousMonthCigarettesTotal}).`
             : 'No smoking entries logged this month.'}
@@ -76,18 +76,18 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
       </section>
 
       {/* Sleep */}
-      <section className="rounded-3xl border border-zinc-200/90 bg-white p-5">
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-zinc-900">Sleep</h2>
-            <p className="mt-0.5 text-xs text-zinc-500">
+            <h2 className="text-lg font-semibold text-[#111827]">Sleep</h2>
+            <p className="mt-0.5 text-sm text-[#4B5563]">
               {stats.averageSleepHours !== null
                 ? `Overall average: ${stats.averageSleepHours} hrs`
                 : 'No sleep entries logged yet.'}
             </p>
           </div>
           {stats.currentWeekSleepAverage !== null && (
-            <span className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
+            <span className="rounded-lg border border-[#B5CBBF] bg-[#EAF1ED] px-2.5 py-1 text-xs font-semibold text-[#2E5A44]">
               Week avg: {stats.currentWeekSleepAverage}h
               {sleepTrendDelta !== null &&
                 ` (${sleepTrendDelta >= 0 ? '+' : ''}${sleepTrendDelta}h)`}
@@ -105,12 +105,12 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
             return (
               <div
                 key={day.dateKey}
-                className="flex flex-col items-center gap-1 rounded-xl bg-zinc-50 py-2"
+                className="flex flex-col items-center gap-1 rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] py-2"
               >
-                <span className="text-[10px] font-semibold text-zinc-400">
+                <span className="text-[11px] font-semibold text-[#4B5563]">
                   {label}
                 </span>
-                <span className="tabular-nums text-xs font-medium text-zinc-800">
+                <span className="tabular-nums text-xs font-semibold text-[#111827]">
                   {day.hours !== null ? `${day.hours}h` : '—'}
                 </span>
               </div>
@@ -120,76 +120,78 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
       </section>
 
       {/* Alcohol & Exercise */}
-      <section className="rounded-3xl border border-zinc-200/90 bg-white p-5">
-        <h2 className="text-sm font-semibold text-zinc-900">
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+        <h2 className="text-lg font-semibold text-[#111827]">
           Alcohol &amp; Activity (This Week)
         </h2>
         <div className="mt-3 grid grid-cols-3 gap-2.5">
-          <div className="rounded-2xl bg-zinc-50 p-3">
-            <p className="text-sm font-semibold text-zinc-900">
+          <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
+            <p className="text-sm font-semibold text-[#111827]">
               {stats.weeklyAlcoholConsumed
                 ? ALCOHOL_LABELS[stats.weeklyAlcoholConsumed]
                 : '—'}
             </p>
-            <p className="mt-0.5 text-[11px] text-zinc-500">Alcohol</p>
+            <p className="mt-0.5 text-xs font-medium text-[#4B5563]">Alcohol</p>
           </div>
-          <div className="rounded-2xl bg-zinc-50 p-3">
-            <p className="tabular-nums text-lg font-semibold text-zinc-900">
+          <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
+            <p className="tabular-nums text-lg font-semibold text-[#111827]">
               {stats.weeklyDrinkingDays !== null
                 ? stats.weeklyDrinkingDays
                 : '—'}
             </p>
-            <p className="text-[11px] text-zinc-500">Drinking days</p>
+            <p className="text-xs font-medium text-[#4B5563]">Drinking days</p>
           </div>
-          <div className="rounded-2xl bg-zinc-50 p-3">
-            <p className="tabular-nums text-lg font-semibold text-zinc-900">
+          <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
+            <p className="tabular-nums text-lg font-semibold text-[#111827]">
               {stats.weeklyExerciseDays !== null
                 ? stats.weeklyExerciseDays
                 : '—'}
             </p>
-            <p className="text-[11px] text-zinc-500">Exercise days</p>
+            <p className="text-xs font-medium text-[#4B5563]">Exercise days</p>
           </div>
         </div>
       </section>
 
       {/* Wellbeing & Private Personal Tracking */}
-      <section className="rounded-3xl border border-zinc-200/90 bg-white p-5 space-y-4">
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
         <div>
-          <h2 className="text-sm font-semibold text-zinc-900">Wellbeing</h2>
+          <h2 className="text-lg font-semibold text-[#111827]">Wellbeing</h2>
           <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl bg-zinc-50 p-3">
-              <p className="text-sm font-semibold text-zinc-900">
+            <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
+              <p className="text-[15px] font-semibold text-[#111827]">
                 {stats.todayWellbeing
                   ? WELLBEING_LABELS[stats.todayWellbeing]
                   : '—'}
               </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">Today</p>
+              <p className="mt-0.5 text-xs font-medium text-[#4B5563]">Today</p>
             </div>
-            <div className="rounded-2xl bg-zinc-50 p-3">
-              <p className="text-sm font-semibold text-zinc-900">
+            <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
+              <p className="text-[15px] font-semibold text-[#111827]">
                 {stats.weeklyWellbeing
                   ? WELLBEING_LABELS[stats.weeklyWellbeing]
                   : '—'}
               </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">This week</p>
+              <p className="mt-0.5 text-xs font-medium text-[#4B5563]">
+                This week
+              </p>
             </div>
           </div>
         </div>
 
-        <div className="border-t border-zinc-100 pt-3">
+        <div className="border-t border-[#D1D5DB] pt-3">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold text-zinc-800">
+              <p className="text-sm font-semibold text-[#111827]">
                 Personal entries (Private)
               </p>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-xs text-[#4B5563]">
                 Hidden by default on screen.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowPrivate((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#A9BED0] bg-[#F1F3F5] px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EBF1F6]"
             >
               {showPrivate ? (
                 <>
@@ -206,20 +208,20 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
           </div>
 
           {showPrivate && (
-            <div className="mt-3 rounded-2xl border border-zinc-200/80 bg-zinc-50 p-3">
+            <div className="mt-3 rounded-2xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
               {stats.masturbationHistory.length === 0 ? (
-                <p className="text-xs text-zinc-500">No entries recorded.</p>
+                <p className="text-sm text-[#4B5563]">No entries recorded.</p>
               ) : (
-                <ul className="space-y-1.5 text-xs">
+                <ul className="space-y-2 text-sm">
                   {stats.masturbationHistory.slice(0, 14).map((item) => (
                     <li
                       key={item.dateKey}
-                      className="flex items-center justify-between text-zinc-700"
+                      className="flex items-center justify-between text-[#111827]"
                     >
-                      <span className="tabular-nums text-zinc-500">
+                      <span className="tabular-nums text-[#4B5563]">
                         {item.dateKey}
                       </span>
-                      <span className="font-medium">
+                      <span className="font-semibold">
                         {MASTURBATION_LABELS[item.value]}
                       </span>
                     </li>

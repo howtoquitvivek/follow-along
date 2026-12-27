@@ -50,6 +50,16 @@ export interface TimeWindowConfig {
   nightEndMinutes: number;     // default 1439 (11:59 PM)
 }
 
+export type RoutineTemplateKey =
+  | 'morningBasic'
+  | 'morningTreatment'
+  | 'nightBasic'
+  | 'nightTreatment';
+
+export type CustomRoutineTemplates = Partial<
+  Record<RoutineTemplateKey, RoutineStepDefinition[]>
+>;
+
 export interface ScheduleConfig {
   /** Local YYYY-MM-DD date from which the routine starts. Empty string uses standard Mon-Sun week. */
   startDateKey: string;
@@ -57,4 +67,8 @@ export interface ScheduleConfig {
   azidermDaysPerWeek: number;
   /** Number of nights per week to use Tretin 0.025% (0-7, initial 2). */
   tretinDaysPerWeek: number;
+  /** Optional user-customized steps & products per routine template. */
+  customTemplates?: CustomRoutineTemplates;
+  /** Optional user-customized product library for step dropdowns. */
+  customProducts?: Product[];
 }

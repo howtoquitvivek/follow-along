@@ -1,10 +1,21 @@
 import type {
   DailySchedule,
   RoutineStepDefinition,
+  RoutineTemplateKey,
   ScheduleConfig,
   TimeWindowConfig,
   Weekday,
 } from '../types/routine';
+import type { LifestyleTrackingPreferences } from '../types/tracking';
+
+export const DEFAULT_TRACKING_PREFERENCES: LifestyleTrackingPreferences = {
+  smoking: true,
+  alcohol: true,
+  exercise: true,
+  sleep: true,
+  wellbeing: true,
+  masturbation: true,
+};
 
 export const DEFAULT_TIME_WINDOWS: TimeWindowConfig = {
   morningStartMinutes: 5 * 60,       // 5:00 AM
@@ -232,6 +243,29 @@ function pickWeekdaysForFrequency(
   return result;
 }
 
+export function getDefaultTemplateSteps(
+  key: RoutineTemplateKey
+): RoutineStepDefinition[] {
+  const source =
+    key === 'morningBasic'
+      ? MORNING_BASIC_STEPS
+      : key === 'morningTreatment'
+        ? MORNING_AZIDERM_STEPS
+        : key === 'nightBasic'
+          ? NIGHT_BASIC_STEPS
+          : NIGHT_TRETIN_STEPS;
+  return source.map((s) => ({ ...s }));
+}
+
+function normalizeSteps(
+  steps: RoutineStepDefinition[]
+): RoutineStepDefinition[] {
+  return steps.map((step, index) => ({
+    ...step,
+    stepNumber: index + 1,
+  }));
+}
+
 export function generateWeeklySchedule(
   config: ScheduleConfig = DEFAULT_SCHEDULE_CONFIG
 ): Record<Weekday, DailySchedule> {
@@ -245,15 +279,37 @@ export function generateWeeklySchedule(
     config.tretinDaysPerWeek
   );
 
+  const morningBasic = config.customTemplates?.morningBasic
+    ? normalizeSteps(config.customTemplates.morningBasic)
+    : MORNING_BASIC_STEPS;
+  const morningTreatment = config.customTemplates?.morningTreatment
+    ? normalizeSteps(config.customTemplates.morningTreatment)
+    : MORNING_AZIDERM_STEPS;
+  const nightBasic = config.customTemplates?.nightBasic
+    ? normalizeSteps(config.customTemplates.nightBasic)
+    : NIGHT_BASIC_STEPS;
+  const nightTreatment = config.customTemplates?.nightTreatment
+    ? normalizeSteps(config.customTemplates.nightTreatment)
+    : NIGHT_TRETIN_STEPS;
+
+  const morningTreatmentLabel = config.customTemplates?.morningTreatment
+    ? (morningTreatment.find((s) => s.category === 'treatment')?.productName ??
+        'Custom treatment')
+    : 'Aziderm 10% Gel';
+  const nightTreatmentLabel = config.customTemplates?.nightTreatment
+    ? (nightTreatment.find((s) => s.category === 'treatment')?.productName ??
+        'Custom treatment')
+    : 'Tretin 0.025%';
+
   const schedule = {} as Record<Weekday, DailySchedule>;
   for (const day of WEEKDAY_ORDER) {
     const hasAziderm = azidermDays.has(day);
     const hasTretin = tretinDays.has(day);
     schedule[day] = {
-      morningLabel: hasAziderm ? 'Aziderm 10% Gel' : 'Basic routine',
-      nightLabel: hasTretin ? 'Tretin 0.025%' : 'Basic routine',
-      morning: hasAziderm ? MORNING_AZIDERM_STEPS : MORNING_BASIC_STEPS,
-      night: hasTretin ? NIGHT_TRETIN_STEPS : NIGHT_BASIC_STEPS,
+      morningLabel: hasAziderm ? morningTreatmentLabel : 'Basic routine',
+      nightLabel: hasTretin ? nightTreatmentLabel : 'Basic routine',
+      morning: hasAziderm ? morningTreatment : morningBasic,
+      night: hasTretin ? nightTreatment : nightBasic,
     };
   }
   return schedule;

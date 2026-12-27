@@ -2,6 +2,7 @@ import type {
   DailyLifestyleEntry,
   LifestyleDashboardStats,
   WeeklyLifestyleEntry,
+  WellbeingRating,
 } from '../types/lifestyle';
 import {
   addLocalDays,
@@ -146,6 +147,31 @@ function average(nums: number[]): number | null {
   return Math.round((sum / nums.length) * 10) / 10;
 }
 
+const WELLBEING_SCORE: Record<WellbeingRating, number> = {
+  very_bad: 1,
+  bad: 2,
+  okay: 3,
+  good: 4,
+  very_good: 5,
+};
+
+const SCORE_TO_WELLBEING: WellbeingRating[] = [
+  'very_bad',
+  'bad',
+  'okay',
+  'good',
+  'very_good',
+];
+
+export function deriveWeeklyWellbeingFromDaily(
+  ratings: WellbeingRating[]
+): WellbeingRating | null {
+  if (ratings.length === 0) return null;
+  const total = ratings.reduce((sum, r) => sum + WELLBEING_SCORE[r], 0);
+  const rounded = Math.min(5, Math.max(1, Math.round(total / ratings.length)));
+  return SCORE_TO_WELLBEING[rounded - 1];
+}
+
 export function computeLifestyleDashboard(
   dailyEntries: Record<string, DailyLifestyleEntry>,
   weeklyEntries: Record<string, WeeklyLifestyleEntry>,
@@ -269,6 +295,14 @@ export function computeLifestyleDashboard(
       ? dailyExerciseValues.filter(Boolean).length
       : (currentWeeklyEntry?.exerciseDays ?? null);
 
+  const dailyWellbeingRatings = currentWeekKeys
+    .map((k) => dailyEntries[k]?.wellbeingRating)
+    .filter((v): v is WellbeingRating => Boolean(v));
+  const weeklyWellbeing: WellbeingRating | null =
+    deriveWeeklyWellbeingFromDaily(dailyWellbeingRatings) ??
+    currentWeeklyEntry?.wellbeingRating ??
+    null;
+
   // Masturbation history (sorted newest first)
   const masturbationHistory = Object.values(dailyEntries)
     .filter(
@@ -293,7 +327,7 @@ export function computeLifestyleDashboard(
     weeklyAlcoholConsumed,
     weeklyDrinkingDays,
     weeklyExerciseDays,
-    weeklyWellbeing: currentWeeklyEntry?.wellbeingRating ?? null,
+    weeklyWellbeing,
     todayWellbeing: todayEntry?.wellbeingRating ?? null,
     masturbationHistory,
   };

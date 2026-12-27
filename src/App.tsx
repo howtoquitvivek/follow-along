@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BottomNav, type AppTab } from './components/Navigation/BottomNav';
+import { OnboardingView } from './components/Onboarding/OnboardingView';
 import { useAndroidBridge } from './hooks/useAndroidBridge';
 import { useCurrentTime } from './hooks/useCurrentRoutine';
 import { useLifestyle } from './hooks/useLifestyle';
@@ -36,8 +37,6 @@ export function App() {
     dashboard: lifestyleDashboard,
     saveDaily,
     removeDaily,
-    saveWeekly,
-    removeWeekly,
     clearAllLifestyle,
   } = useLifestyle(now);
 
@@ -60,6 +59,24 @@ export function App() {
       ),
     [records, dailyEntries, weeklyEntries, now, earliestTrackedDateKey]
   );
+
+  if (!settings.hasCompletedOnboarding) {
+    return (
+      <OnboardingView
+        initialPreferences={settings.trackingPreferences}
+        onComplete={(trackingPreferences, openCustomizeSettings) => {
+          updateSettings({
+            ...settings,
+            hasCompletedOnboarding: true,
+            trackingPreferences,
+          });
+          if (openCustomizeSettings) {
+            setActiveTab('settings');
+          }
+        }}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-[#111827]">
@@ -101,11 +118,9 @@ export function App() {
             now={now}
             todayKey={todayKey}
             dailyEntries={dailyEntries}
-            weeklyEntries={weeklyEntries}
             dashboard={lifestyleDashboard}
+            trackingPreferences={settings.trackingPreferences}
             onDeleteDaily={removeDaily}
-            onSaveWeekly={saveWeekly}
-            onDeleteWeekly={removeWeekly}
           />
         )}
 

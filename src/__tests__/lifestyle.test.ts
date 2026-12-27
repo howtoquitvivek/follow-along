@@ -160,6 +160,7 @@ describe('Lifestyle Persistence, Editing, Deletion & Dashboard', () => {
     expect(stats.weeklyAlcoholConsumed).toBe('yes');
     expect(stats.weeklyDrinkingDays).toBe(1);
     expect(stats.weeklyExerciseDays).toBe(2);
+    expect(stats.weeklyWellbeing).toBe('good');
     expect(stats.derivedSleepConsistency.label).toBe('Very consistent');
     expect(stats.derivedSleepConsistency.spreadHours).toBe(0.5);
   });

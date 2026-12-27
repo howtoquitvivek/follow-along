@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { SkipForward, Trash2 } from 'lucide-react';
+import { DEFAULT_TRACKING_PREFERENCES } from '../../data/routineSchedule';
 import {
   validateCigarettesInput,
   validateSleepHoursInput,
@@ -10,6 +11,7 @@ import type {
   MasturbationChoice,
   WellbeingRating,
 } from '../../types/lifestyle';
+import type { LifestyleTrackingPreferences } from '../../types/tracking';
 import {
   formatReadableDate,
   formatTimestampTime,
@@ -21,6 +23,7 @@ interface DailyCheckInCardProps {
   dateKey: string;
   isToday: boolean;
   existingEntry?: DailyLifestyleEntry;
+  trackingPreferences?: LifestyleTrackingPreferences;
   onSave: (
     dateKey: string,
     patch: Omit<DailyLifestyleEntry, 'dateKey' | 'createdAt' | 'updatedAt'>
@@ -57,9 +60,11 @@ export function DailyCheckInCard({
   dateKey,
   isToday,
   existingEntry,
+  trackingPreferences = DEFAULT_TRACKING_PREFERENCES,
   onSave,
   onDelete,
 }: DailyCheckInCardProps) {
+  const prefs = trackingPreferences;
   const [cigarettesStr, setCigarettesStr] = useState<string>(() =>
     existingEntry
       ? existingEntry.cigarettesCount !== null
@@ -89,12 +94,16 @@ export function DailyCheckInCard({
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const cigCheck = validateCigarettesInput(cigarettesStr);
+    const cigCheck = prefs.smoking
+      ? validateCigarettesInput(cigarettesStr)
+      : { valid: true, value: null };
     if (!cigCheck.valid) {
       setError(cigCheck.error ?? 'Invalid cigarette count.');
       return;
     }
-    const sleepCheck = validateSleepHoursInput(sleepStr);
+    const sleepCheck = prefs.sleep
+      ? validateSleepHoursInput(sleepStr)
+      : { valid: true, value: null };
     if (!sleepCheck.valid) {
       setError(sleepCheck.error ?? 'Invalid sleep hours.');
       return;
@@ -102,12 +111,12 @@ export function DailyCheckInCard({
 
     setError(null);
     onSave(dateKey, {
-      cigarettesCount: cigCheck.value,
-      masturbation,
-      sleepHours: sleepCheck.value,
-      wellbeingRating: wellbeing,
-      alcoholConsumed: alcohol,
-      exercised,
+      cigarettesCount: prefs.smoking ? cigCheck.value : null,
+      masturbation: prefs.masturbation ? masturbation : null,
+      sleepHours: prefs.sleep ? sleepCheck.value : null,
+      wellbeingRating: prefs.wellbeing ? wellbeing : null,
+      alcoholConsumed: prefs.alcohol ? alcohol : null,
+      exercised: prefs.exercise ? exercised : null,
       skipped: false,
     });
     setSavedNotice('Saved.');
@@ -174,6 +183,7 @@ export function DailyCheckInCard({
 
       <form onSubmit={handleSave} className="mt-4 space-y-4">
         {/* A. Smoking */}
+        {prefs.smoking && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <label
@@ -205,8 +215,10 @@ export function DailyCheckInCard({
             className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
           />
         </div>
+        )}
 
         {/* B. Masturbation */}
+        {prefs.masturbation && (
         <div className="space-y-1.5">
           <p className="text-sm font-medium text-[#111827]">
             Did you masturbate today?
@@ -234,8 +246,10 @@ export function DailyCheckInCard({
             })}
           </div>
         </div>
+        )}
 
         {/* C. Sleep */}
+        {prefs.sleep && (
         <div className="space-y-1.5">
           <label
             htmlFor={`sleep-${dateKey}`}
@@ -256,8 +270,10 @@ export function DailyCheckInCard({
             className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
           />
         </div>
+        )}
 
         {/* D. Alcohol */}
+        {prefs.alcohol && (
         <div className="space-y-1.5">
           <p className="text-sm font-medium text-[#111827]">
             Did you consume alcohol today?
@@ -283,8 +299,10 @@ export function DailyCheckInCard({
             })}
           </div>
         </div>
+        )}
 
         {/* E. Exercise */}
+        {prefs.exercise && (
         <div className="space-y-1.5">
           <p className="text-sm font-medium text-[#111827]">
             Did you exercise today?
@@ -310,8 +328,10 @@ export function DailyCheckInCard({
             })}
           </div>
         </div>
+        )}
 
         {/* F. General wellbeing */}
+        {prefs.wellbeing && (
         <div className="space-y-1.5">
           <p className="text-sm font-medium text-[#111827]">How was your day?</p>
           <div className="flex flex-wrap gap-1.5">
@@ -335,6 +355,7 @@ export function DailyCheckInCard({
             })}
           </div>
         </div>
+        )}
 
         {error && <AlertBanner variant="danger">{error}</AlertBanner>}
 

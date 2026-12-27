@@ -278,7 +278,10 @@ export function TodayPage({
           <WeeklyConsistencyStrip days={weeklyDays} />
         </div>
 
-        <DailyOverviewCard overview={dailyOverview} />
+        <DailyOverviewCard
+          overview={dailyOverview}
+          trackingPreferences={settings.trackingPreferences}
+        />
 
         {isBeforeConfiguredStart && (
           <AlertBanner variant="info" title="Upcoming start">
@@ -352,28 +355,32 @@ export function TodayPage({
       />
 
       {/* Daily Lifestyle Check-in right after Night routine */}
-      {isFutureDate ? (
-        <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#4B5563]">
-            Daily Check-in
-          </p>
-          <h2 className="mt-0.5 font-display text-xl font-semibold text-[#263D5A]">
-            {readableDate}
-          </h2>
-          <p className="mt-2 text-sm text-[#4B5563]">
-            Lifestyle check-in will be available on or after {readableDate}.
-          </p>
-        </section>
-      ) : (
-        <DailyCheckInCard
-          key={selectedDateKey}
-          dateKey={selectedDateKey}
-          isToday={isToday}
-          existingEntry={selectedLifestyleEntry}
-          onSave={onSaveDaily}
-          onDelete={onDeleteDaily}
-        />
-      )}
+      {Object.values(settings.trackingPreferences ?? { default: true }).some(
+        Boolean
+      ) &&
+        (isFutureDate ? (
+          <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#4B5563]">
+              Daily Check-in
+            </p>
+            <h2 className="mt-0.5 font-display text-xl font-semibold text-[#263D5A]">
+              {readableDate}
+            </h2>
+            <p className="mt-2 text-sm text-[#4B5563]">
+              Lifestyle check-in will be available on or after {readableDate}.
+            </p>
+          </section>
+        ) : (
+          <DailyCheckInCard
+            key={selectedDateKey}
+            dateKey={selectedDateKey}
+            isToday={isToday}
+            existingEntry={selectedLifestyleEntry}
+            trackingPreferences={settings.trackingPreferences}
+            onSave={onSaveDaily}
+            onDelete={onDeleteDaily}
+          />
+        ))}
 
       {/* Subtle medical disclaimer */}
       <p className="px-1 text-center text-xs leading-relaxed text-[#4B5563]">

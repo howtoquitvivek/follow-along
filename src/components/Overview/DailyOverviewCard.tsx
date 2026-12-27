@@ -1,8 +1,11 @@
+import { DEFAULT_TRACKING_PREFERENCES } from '../../data/routineSchedule';
 import type { DailyOverviewSummary } from '../../services/insightsService';
 import type { WellbeingRating } from '../../types/lifestyle';
+import type { LifestyleTrackingPreferences } from '../../types/tracking';
 
 interface DailyOverviewCardProps {
   overview: DailyOverviewSummary;
+  trackingPreferences?: LifestyleTrackingPreferences;
 }
 
 const WELLBEING_LABELS: Record<WellbeingRating, string> = {
@@ -13,7 +16,11 @@ const WELLBEING_LABELS: Record<WellbeingRating, string> = {
   very_good: 'Very good',
 };
 
-export function DailyOverviewCard({ overview }: DailyOverviewCardProps) {
+export function DailyOverviewCard({
+  overview,
+  trackingPreferences = DEFAULT_TRACKING_PREFERENCES,
+}: DailyOverviewCardProps) {
+  const hasAnyLifestyle = Object.values(trackingPreferences).some(Boolean);
   const lifestyleLabel =
     overview.lifestyleStatus === 'completed'
       ? 'Done'
@@ -62,22 +69,28 @@ export function DailyOverviewCard({ overview }: DailyOverviewCardProps) {
             {overview.skincareCompletedSteps}/{overview.skincareTotalSteps}
           </span>
         </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-medium text-[#4B5563]">Lifestyle</span>
-          <span className="font-semibold text-[#111827]">
-            {lifestyleLabel}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-medium text-[#4B5563]">Sleep</span>
-          <span className="font-semibold text-[#111827]">{sleepLabel}</span>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-medium text-[#4B5563]">Wellbeing</span>
-          <span className="font-semibold text-[#111827]">
-            {wellbeingLabel}
-          </span>
-        </div>
+        {hasAnyLifestyle && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-[#4B5563]">Lifestyle</span>
+            <span className="font-semibold text-[#111827]">
+              {lifestyleLabel}
+            </span>
+          </div>
+        )}
+        {trackingPreferences.sleep && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-[#4B5563]">Sleep</span>
+            <span className="font-semibold text-[#111827]">{sleepLabel}</span>
+          </div>
+        )}
+        {trackingPreferences.wellbeing && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-medium text-[#4B5563]">Wellbeing</span>
+            <span className="font-semibold text-[#111827]">
+              {wellbeingLabel}
+            </span>
+          </div>
+        )}
       </div>
     </section>
   );

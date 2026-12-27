@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { DEFAULT_TRACKING_PREFERENCES } from '../../data/routineSchedule';
 import type {
   AlcoholChoice,
   LifestyleDashboardStats,
   MasturbationChoice,
   WellbeingRating,
 } from '../../types/lifestyle';
+import type { LifestyleTrackingPreferences } from '../../types/tracking';
 import { parseLocalDateKey } from '../../utils/dateUtils';
 
 interface LifestyleDashboardProps {
   stats: LifestyleDashboardStats;
+  trackingPreferences?: LifestyleTrackingPreferences;
 }
 
 const WELLBEING_LABELS: Record<WellbeingRating, string> = {
@@ -32,8 +35,13 @@ const MASTURBATION_LABELS: Record<MasturbationChoice, string> = {
   prefer_not_to_answer: 'Prefer not to answer',
 };
 
-export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
+export function LifestyleDashboard({
+  stats,
+  trackingPreferences = DEFAULT_TRACKING_PREFERENCES,
+}: LifestyleDashboardProps) {
   const [showPrivate, setShowPrivate] = useState(false);
+  const prefs = trackingPreferences;
+  const hasAnyLifestyle = Object.values(prefs).some(Boolean);
 
   const sleepTrendDelta =
     stats.currentWeekSleepAverage !== null &&
@@ -45,7 +53,15 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
 
   return (
     <div className="space-y-5">
+      {!hasAnyLifestyle && (
+        <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 text-sm text-[#4B5563] shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+          All lifestyle tracking options are currently turned off. You can
+          enable them anytime in Settings → Tracking Preferences.
+        </section>
+      )}
+
       {/* Smoking */}
+      {prefs.smoking && (
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
         <h2 className="text-lg font-semibold text-[#111827]">Smoking</h2>
         <div className="mt-3 grid grid-cols-3 gap-2.5">
@@ -74,8 +90,10 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
             : 'No smoking entries logged this month.'}
         </p>
       </section>
+      )}
 
       {/* Sleep */}
+      {prefs.sleep && (
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
         <div className="flex items-start justify-between gap-2">
           <div>
@@ -127,13 +145,17 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
             ` (${stats.derivedSleepConsistency.spreadHours}h spread across ${stats.derivedSleepConsistency.loggedDays} days)`}
         </p>
       </section>
+      )}
 
       {/* Alcohol & Exercise */}
+      {(prefs.alcohol || prefs.exercise) && (
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
         <h2 className="text-lg font-semibold text-[#111827]">
           Alcohol &amp; Activity (This Week)
         </h2>
         <div className="mt-3 grid grid-cols-3 gap-2.5">
+          {prefs.alcohol && (
+          <>
           <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
             <p className="text-sm font-semibold text-[#111827]">
               {stats.weeklyAlcoholConsumed
@@ -150,6 +172,9 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
             </p>
             <p className="text-xs font-medium text-[#4B5563]">Drinking days</p>
           </div>
+          </>
+          )}
+          {prefs.exercise && (
           <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
             <p className="tabular-nums text-lg font-semibold text-[#111827]">
               {stats.weeklyExerciseDays !== null
@@ -158,11 +183,15 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
             </p>
             <p className="text-xs font-medium text-[#4B5563]">Exercise days</p>
           </div>
+          )}
         </div>
       </section>
+      )}
 
       {/* Wellbeing & Private Personal Tracking */}
+      {(prefs.wellbeing || prefs.masturbation) && (
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+        {prefs.wellbeing && (
         <div>
           <h2 className="text-lg font-semibold text-[#111827]">Wellbeing</h2>
           <div className="mt-2.5 grid grid-cols-2 gap-2.5">
@@ -186,8 +215,10 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
             </div>
           </div>
         </div>
+        )}
 
-        <div className="border-t border-[#D1D5DB] pt-3">
+        {prefs.masturbation && (
+        <div className={prefs.wellbeing ? 'border-t border-[#D1D5DB] pt-3' : ''}>
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-[#111827]">
@@ -240,7 +271,9 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
             </div>
           )}
         </div>
+        )}
       </section>
+      )}
     </div>
   );
 }

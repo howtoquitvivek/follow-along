@@ -1,3 +1,4 @@
+import { deriveWeeklyWellbeingFromDaily } from './lifestyleService';
 import { computeDayHistoryStatus, buildRecordId } from './trackingService';
 import type {
   DailyLifestyleEntry,
@@ -199,6 +200,14 @@ export function computePersonalInsights(
       : null;
 
   // Wellbeing
+  const currentWeekWellbeingRatings = weekKeys
+    .map((k) => dailyLifestyle[k]?.wellbeingRating)
+    .filter((v): v is WellbeingRating => Boolean(v));
+  const weeklyRating =
+    deriveWeeklyWellbeingFromDaily(currentWeekWellbeingRatings) ??
+    currentWeeklyEntry?.wellbeingRating ??
+    null;
+
   const recentDailyRatings = Object.values(dailyLifestyle)
     .filter(
       (e): e is DailyLifestyleEntry & { wellbeingRating: WellbeingRating } =>
@@ -229,7 +238,7 @@ export function computePersonalInsights(
       missedDays,
     },
     wellbeing: {
-      weeklyRating: currentWeeklyEntry?.wellbeingRating ?? null,
+      weeklyRating,
       recentDailyRatings,
     },
   };

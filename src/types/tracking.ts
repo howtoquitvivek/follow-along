@@ -31,9 +31,20 @@ export interface RoutineRecord {
   updatedAt: string;
 }
 
+export interface LifestyleTrackingPreferences {
+  smoking: boolean;
+  alcohol: boolean;
+  exercise: boolean;
+  sleep: boolean;
+  wellbeing: boolean;
+  masturbation: boolean;
+}
+
 export interface AppSettings {
   timeWindows: TimeWindowConfig;
   scheduleConfig: ScheduleConfig;
+  hasCompletedOnboarding?: boolean;
+  trackingPreferences?: LifestyleTrackingPreferences;
 }
 
 export type DayHistoryStatus = 'completed' | 'partial' | 'missed' | 'upcoming';

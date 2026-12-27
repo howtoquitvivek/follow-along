@@ -2,19 +2,17 @@ import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { LifestyleCalendar } from '../../components/Lifestyle/LifestyleCalendar';
 import { LifestyleDashboard } from '../../components/Lifestyle/LifestyleDashboard';
-import { WeeklyCheckInCard } from '../../components/Lifestyle/WeeklyCheckInCard';
 import type {
   AlcoholChoice,
   DailyLifestyleEntry,
   LifestyleDashboardStats,
   MasturbationChoice,
-  WeeklyLifestyleEntry,
   WellbeingRating,
 } from '../../types/lifestyle';
+import type { LifestyleTrackingPreferences } from '../../types/tracking';
 import {
   formatReadableDate,
   formatTimestampTime,
-  getWeekStartDateKey,
   parseLocalDateKey,
 } from '../../utils/dateUtils';
 
@@ -22,17 +20,9 @@ interface LifestylePageProps {
   now: Date;
   todayKey: string;
   dailyEntries: Record<string, DailyLifestyleEntry>;
-  weeklyEntries: Record<string, WeeklyLifestyleEntry>;
   dashboard: LifestyleDashboardStats;
+  trackingPreferences?: LifestyleTrackingPreferences;
   onDeleteDaily: (dateKey: string) => void;
-  onSaveWeekly: (
-    weekStartDate: string,
-    patch: Omit<
-      WeeklyLifestyleEntry,
-      'weekStartDate' | 'createdAt' | 'updatedAt'
-    >
-  ) => void;
-  onDeleteWeekly: (weekStartDate: string) => void;
 }
 
 type LifestyleView = 'summary' | 'history';
@@ -191,20 +181,14 @@ export function LifestylePage({
   now,
   todayKey,
   dailyEntries,
-  weeklyEntries,
   dashboard,
+  trackingPreferences,
   onDeleteDaily,
-  onSaveWeekly,
-  onDeleteWeekly,
 }: LifestylePageProps) {
   const [view, setView] = useState<LifestyleView>('summary');
   const [selectedDateKey, setSelectedDateKey] = useState(todayKey);
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
-
-  const selectedWeekStart = getWeekStartDateKey(
-    parseLocalDateKey(selectedDateKey)
-  );
 
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
@@ -232,12 +216,12 @@ export function LifestylePage({
             Lifestyle
           </h1>
           <p className="mt-0.5 text-sm text-[#4B5563]">
-            Summary, stats, history, and weekly check-ins.
+            Summary, stats, and history derived from your daily check-ins.
           </p>
         </div>
       </header>
 
-      {/* Segmented switch: Summary & Weekly vs History & Details */}
+      {/* Segmented switch: Summary vs History & Details */}
       <div
         role="tablist"
         aria-label="Lifestyle sections"
@@ -254,7 +238,7 @@ export function LifestylePage({
               : 'text-[#4B5563] hover:bg-white hover:text-[#111827]'
           }`}
         >
-          Summary &amp; Weekly
+          Summary
         </button>
         <button
           type="button"
@@ -272,17 +256,10 @@ export function LifestylePage({
       </div>
 
       {view === 'summary' ? (
-        <div className="space-y-5">
-          <LifestyleDashboard stats={dashboard} />
-
-          <WeeklyCheckInCard
-            key={selectedWeekStart}
-            weekStartDate={selectedWeekStart}
-            existingEntry={weeklyEntries[selectedWeekStart]}
-            onSave={onSaveWeekly}
-            onDelete={onDeleteWeekly}
-          />
-        </div>
+        <LifestyleDashboard
+          stats={dashboard}
+          trackingPreferences={trackingPreferences}
+        />
       ) : (
         <div className="space-y-5">
           <LifestyleCalendar

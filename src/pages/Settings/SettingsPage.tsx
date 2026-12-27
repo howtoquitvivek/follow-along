@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Download, RotateCcw, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Download, RotateCcw, Trash2 } from 'lucide-react';
 import { AlertBanner } from '../../components/Alert/AlertBanner';
 import { BrandLogo } from '../../components/Brand/BrandLogo';
+import { RoutineCustomizer } from '../../components/Settings/RoutineCustomizer';
+import { PRODUCTS } from '../../data/products';
 import {
   DEFAULT_SCHEDULE_CONFIG,
   DEFAULT_TIME_WINDOWS,
+  DEFAULT_TRACKING_PREFERENCES,
   MEDICAL_DISCLAIMER,
   WEEKDAY_LABELS,
   WEEKDAY_ORDER,
@@ -15,7 +18,12 @@ import {
   TREATMENT_GUIDES,
 } from '../../data/treatmentGuides';
 import { routineService } from '../../services/routineService';
-import type { AppSettings, PersistedDataExport } from '../../types/tracking';
+import type { Product } from '../../types/routine';
+import type {
+  AppSettings,
+  LifestyleTrackingPreferences,
+  PersistedDataExport,
+} from '../../types/tracking';
 import {
   formatLocalDateKey,
   formatMinutesReadable,
@@ -52,8 +60,50 @@ export function SettingsPage({
     'aziderm-10' | 'tretin-0025' | null
   >(null);
 
-  const activeProducts = routineService.getActiveProducts();
-  const inactiveProducts = routineService.getInactiveProducts();
+  // Derive active products dynamically from the user's current routine & product list
+  const productSource =
+    settings.scheduleConfig.customProducts ?? Object.values(PRODUCTS);
+  const activeProductsMap = new Map<string, Product>();
+  for (const day of WEEKDAY_ORDER) {
+    const sched = routineService.getScheduleForDay(day, settings.scheduleConfig);
+    for (const step of [...sched.morning, ...sched.night]) {
+      if (step.category === 'prep') continue;
+      const known =
+        (step.productId &&
+          productSource.find((p) => p.id === step.productId)) ||
+        productSource.find(
+          (p) => p.name.toLowerCase() === step.productName.toLowerCase()
+        );
+      const key = known?.id ?? `custom:${step.productName.toLowerCase()}`;
+      if (!activeProductsMap.has(key)) {
+        activeProductsMap.set(
+          key,
+          known
+            ? { ...known, activeInRoutine: true }
+            : {
+                id: key,
+                name: step.productName,
+                category: step.category,
+                activeInRoutine: true,
+                notes: step.instruction,
+              }
+        );
+      }
+    }
+  }
+  const activeProducts = Array.from(activeProductsMap.values());
+  const activeGuideIds = (['aziderm-10', 'tretin-0025'] as const).filter((id) =>
+    activeProductsMap.has(id)
+  );
+
+  const morningTreatmentName =
+    settings.scheduleConfig.customTemplates?.morningTreatment?.find(
+      (s) => s.category === 'treatment'
+    )?.productName ?? 'Aziderm 10% Gel';
+  const nightTreatmentName =
+    settings.scheduleConfig.customTemplates?.nightTreatment?.find(
+      (s) => s.category === 'treatment'
+    )?.productName ?? 'Tretin 0.025%';
 
   const isFrequencyIncreased =
     settings.scheduleConfig.azidermDaysPerWeek > 3 ||
@@ -139,6 +189,19 @@ export function SettingsPage({
           Schedule reference, routine windows, and local data.
         </p>
       </header>
+
+      {/* Products & Routine Steps (consolidated) */}
+      <RoutineCustomizer
+        customTemplates={settings.scheduleConfig.customTemplates}
+        customProducts={settings.scheduleConfig.customProducts}
+        activeProducts={activeProducts}
+        onChangeCustomTemplates={(customTemplates) =>
+          handleScheduleChange({ customTemplates })
+        }
+        onChangeCustomProducts={(customProducts) =>
+          handleScheduleChange({ customProducts })
+        }
+      />
 
       {/* Time Preferences */}
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
@@ -296,7 +359,7 @@ export function SettingsPage({
         <div className="grid grid-cols-2 gap-3">
           <label className="block space-y-1">
             <span className="text-sm font-medium text-[#111827]">
-              Aziderm 10% Gel (AM)
+              {morningTreatmentName} (AM)
             </span>
             <select
               value={settings.scheduleConfig.azidermDaysPerWeek}
@@ -318,7 +381,7 @@ export function SettingsPage({
 
           <label className="block space-y-1">
             <span className="text-sm font-medium text-[#111827]">
-              Tretin 0.025% (PM)
+              {nightTreatmentName} (PM)
             </span>
             <select
               value={settings.scheduleConfig.tretinDaysPerWeek}
@@ -370,7 +433,7 @@ export function SettingsPage({
                     </td>
                     <td
                       className={`px-3 py-2.5 ${
-                        sched.morningLabel.includes('Aziderm')
+                        sched.morningLabel !== 'Basic routine'
                           ? 'font-semibold text-[#263D5A]'
                           : 'text-[#4B5563]'
                       }`}
@@ -379,7 +442,7 @@ export function SettingsPage({
                     </td>
                     <td
                       className={`px-3 py-2.5 ${
-                        sched.nightLabel.includes('Tretin')
+                        sched.nightLabel !== 'Basic routine'
                           ? 'font-semibold text-[#263D5A]'
                           : 'text-[#4B5563]'
                       }`}
@@ -394,47 +457,86 @@ export function SettingsPage({
         </div>
       </section>
 
-      {/* Product Information */}
+      {/* Lifestyle Tracking Preferences */}
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
-        <div>
-          <h2 className="text-lg font-semibold text-[#111827]">
-            Product Information
-          </h2>
-          <p className="mt-0.5 text-sm text-[#4B5563]">
-            Active products in your current routine.
-          </p>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold text-[#111827]">
+              Tracking Preferences
+            </h2>
+            <p className="mt-0.5 text-sm text-[#4B5563]">
+              Choose which lifestyle questions appear in your daily check-in.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onUpdateSettings({
+                ...settings,
+                hasCompletedOnboarding: false,
+              })
+            }
+            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-2.5 py-1 text-xs font-semibold text-[#111827] hover:bg-[#EBF1F6]"
+          >
+            Setup wizard
+          </button>
         </div>
 
-        <ul className="divide-y divide-[#D1D5DB]">
-          {activeProducts.map((product) => (
-            <li key={product.id} className="py-2.5 first:pt-0 last:pb-0">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[15px] font-semibold text-[#111827]">
-                  {product.name}
-                  {product.subtitle ? ` – ${product.subtitle}` : ''}
+        <div className="grid grid-cols-2 gap-2">
+          {(
+            [
+              { key: 'sleep', label: 'Sleep' },
+              { key: 'wellbeing', label: 'Mood / Wellbeing' },
+              { key: 'exercise', label: 'Exercise' },
+              { key: 'alcohol', label: 'Alcohol' },
+              { key: 'smoking', label: 'Smoking' },
+              { key: 'masturbation', label: 'Private tracking' },
+            ] as { key: keyof LifestyleTrackingPreferences; label: string }[]
+          ).map(({ key, label }) => {
+            const currentPrefs = {
+              ...DEFAULT_TRACKING_PREFERENCES,
+              ...(settings.trackingPreferences ?? {}),
+            };
+            const enabled = currentPrefs[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                role="switch"
+                aria-checked={enabled}
+                onClick={() =>
+                  onUpdateSettings({
+                    ...settings,
+                    trackingPreferences: {
+                      ...currentPrefs,
+                      [key]: !enabled,
+                    },
+                  })
+                }
+                className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
+                  enabled
+                    ? 'border-[#587A9B] bg-[#EBF2F8]/60 text-[#111827]'
+                    : 'border-[#D1D5DB] bg-[#F7F8FA] text-[#4B5563]'
+                }`}
+              >
+                <span>{label}</span>
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                    enabled
+                      ? 'border-[#263D5A] bg-[#263D5A] text-white'
+                      : 'border-[#D1D5DB] bg-white text-transparent'
+                  }`}
+                >
+                  <Check className="h-3 w-3 stroke-[2.5]" />
                 </span>
-                <span className="rounded-md border border-[#D1D5DB] bg-[#F1F3F5] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#263D5A]">
-                  {product.category}
-                </span>
-              </div>
-              {product.notes && (
-                <p className="mt-1 text-sm text-[#4B5563]">{product.notes}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-
-        <div className="border-t border-[#D1D5DB] pt-3">
-          <p className="text-sm font-semibold text-[#111827]">
-            Excluded from active routine
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-[#4B5563]">
-            {inactiveProducts.map((p) => p.name).join(' · ')}
-          </p>
+              </button>
+            );
+          })}
         </div>
       </section>
 
       {/* Treatment Application Guides & Important Instructions */}
+      {activeGuideIds.length > 0 && (
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
         <div>
           <h2 className="text-lg font-semibold text-[#111827]">
@@ -446,7 +548,7 @@ export function SettingsPage({
         </div>
 
         <div className="space-y-2.5">
-          {(['aziderm-10', 'tretin-0025'] as const).map((id) => {
+          {activeGuideIds.map((id) => {
             const guide = TREATMENT_GUIDES[id];
             const isOpen = expandedGuide === id;
             return (
@@ -556,6 +658,7 @@ export function SettingsPage({
           </ul>
         </AlertBanner>
       </section>
+      )}
 
       {/* Data Management */}
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-3 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">

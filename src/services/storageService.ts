@@ -1,5 +1,6 @@
 import {
   DEFAULT_SCHEDULE_CONFIG,
+  DEFAULT_TRACKING_PREFERENCES,
   DEFAULT_TIME_WINDOWS,
 } from '../data/routineSchedule';
 import type {
@@ -84,9 +85,15 @@ export class StorageService {
   loadSettings(): AppSettings {
     const raw = this.backend.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) {
+      const hasExistingData = Boolean(
+        this.backend.getItem(RECORDS_STORAGE_KEY) ||
+          this.backend.getItem('follow_along.v1.lifestyle_daily')
+      );
       return {
         timeWindows: { ...DEFAULT_TIME_WINDOWS },
         scheduleConfig: { ...DEFAULT_SCHEDULE_CONFIG },
+        hasCompletedOnboarding: hasExistingData,
+        trackingPreferences: { ...DEFAULT_TRACKING_PREFERENCES },
       };
     }
     try {
@@ -109,11 +116,18 @@ export class StorageService {
           ...DEFAULT_SCHEDULE_CONFIG,
           ...(parsed.scheduleConfig ?? {}),
         },
+        hasCompletedOnboarding: parsed.hasCompletedOnboarding ?? true,
+        trackingPreferences: {
+          ...DEFAULT_TRACKING_PREFERENCES,
+          ...(parsed.trackingPreferences ?? {}),
+        },
       };
     } catch {
       return {
         timeWindows: { ...DEFAULT_TIME_WINDOWS },
         scheduleConfig: { ...DEFAULT_SCHEDULE_CONFIG },
+        hasCompletedOnboarding: true,
+        trackingPreferences: { ...DEFAULT_TRACKING_PREFERENCES },
       };
     }
   }

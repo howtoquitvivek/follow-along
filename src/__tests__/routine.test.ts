@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import App from '../App';
 import { INACTIVE_PRODUCTS } from '../data/products';
 import {
+  DEFAULT_SCHEDULE_CONFIG,
   DEFAULT_TIME_WINDOWS,
   WEEKLY_SCHEDULE,
   generateWeeklySchedule,
@@ -315,7 +316,7 @@ describe('Tracking, Undo, Skip, and Statistics', () => {
 
   it('renders App without crashing', () => {
     const html = renderToString(createElement(App));
-    expect(html).toContain('Good');
+    expect(html).toContain('Follow Along');
   });
 
   it('prevents inconsistent sequential state when undoing an earlier step', () => {
@@ -386,5 +387,60 @@ describe('Tracking, Undo, Skip, and Statistics', () => {
     expect(
       determineActiveContext(afterNightEnd, DEFAULT_TIME_WINDOWS).period
     ).toBe('late_night');
+  });
+
+  it('supports custom routine templates while keeping defaults intact', () => {
+    const defaultSchedule = generateWeeklySchedule(DEFAULT_SCHEDULE_CONFIG);
+    expect(defaultSchedule.tuesday.morning).toHaveLength(3);
+
+    const customSchedule = generateWeeklySchedule({
+      ...DEFAULT_SCHEDULE_CONFIG,
+      customTemplates: {
+        morningBasic: [
+          {
+            id: 'custom-1',
+            stepNumber: 1,
+            title: 'Cleanse',
+            productName: 'Custom Cleanser',
+            instruction: 'Wash gently.',
+            category: 'cleanser',
+          },
+          {
+            id: 'custom-2',
+            stepNumber: 2,
+            title: 'Hydrate',
+            productName: 'Custom Moisturizer',
+            instruction: 'Apply evenly.',
+            category: 'moisturizer',
+          },
+        ],
+      },
+    });
+    expect(customSchedule.tuesday.morning).toHaveLength(2);
+    expect(customSchedule.tuesday.morning[0].productName).toBe('Custom Cleanser');
+    // Uncustomized night routine remains untouched
+    expect(customSchedule.tuesday.night).toHaveLength(2);
+  });
+
+  it('detects new vs existing users for onboarding and persists tracking preferences', () => {
+    const freshBackend = new MemoryStorageBackend();
+    const freshStorage = new StorageService(freshBackend);
+    const freshSettings = freshStorage.loadSettings();
+    expect(freshSettings.hasCompletedOnboarding).toBe(false);
+    expect(freshSettings.trackingPreferences?.smoking).toBe(true);
+
+    freshStorage.saveSettings({
+      ...freshSettings,
+      hasCompletedOnboarding: true,
+      trackingPreferences: {
+        ...freshSettings.trackingPreferences!,
+        smoking: false,
+        alcohol: false,
+      },
+    });
+    const reloaded = freshStorage.loadSettings();
+    expect(reloaded.hasCompletedOnboarding).toBe(true);
+    expect(reloaded.trackingPreferences?.smoking).toBe(false);
+    expect(reloaded.trackingPreferences?.alcohol).toBe(false);
   });
 });

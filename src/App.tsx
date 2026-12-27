@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
+import { AuthView } from './components/Auth/AuthView';
 import { BottomNav, type AppTab } from './components/Navigation/BottomNav';
 import { OnboardingView } from './components/Onboarding/OnboardingView';
 import { useAndroidBridge } from './hooks/useAndroidBridge';
@@ -10,9 +12,23 @@ import { HistoryPage } from './pages/History/HistoryPage';
 import { LifestylePage } from './pages/Lifestyle/LifestylePage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { TodayPage } from './pages/Today/TodayPage';
+import { signOutUser, subscribeAuthState } from './services/authService';
+import { isNativeAndroid } from './services/firebaseClient';
+import {
+  mergeWithFirestore,
+  syncUserProfile,
+} from './services/firestoreSyncService';
 import { computePersonalInsights } from './services/insightsService';
 
 export function App() {
+  const nativeAndroid = isNativeAndroid();
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(nativeAndroid);
+  const syncedUidRef = useRef<string | null>(null);
+
+  const activeUid =
+    nativeAndroid && authUser?.emailVerified ? authUser.uid : null;
+
   const [activeTab, setActiveTab] = useState<AppTab>('today');
   useAndroidBridge(activeTab, setActiveTab);
   const now = useCurrentTime();
@@ -27,9 +43,11 @@ export function App() {
     skipRoutine,
     undoSkipRoutine,
     updateSettings,
+    replaceAllRecords,
+    replaceAllSettings,
     resetAllData,
     exportData,
-  } = useRoutineProgress(now);
+  } = useRoutineProgress(now, activeUid);
 
   const {
     dailyEntries,
@@ -37,16 +55,66 @@ export function App() {
     dashboard: lifestyleDashboard,
     saveDaily,
     removeDaily,
+    replaceAllDailyEntries,
     clearAllLifestyle,
-  } = useLifestyle(now);
+  } = useLifestyle(now, activeUid);
 
   const {
     entries: skinEntries,
     photoUrls: skinPhotoUrls,
     saveEntry: saveSkinEntry,
     deleteEntry: deleteSkinEntry,
+    replaceAllEntries: replaceAllSkinEntries,
     clearAllSkinProgress,
-  } = useSkinProgress();
+  } = useSkinProgress(activeUid);
+
+  useEffect(() => {
+    if (!nativeAndroid) return;
+    const unsubscribe = subscribeAuthState((user) => {
+      setAuthUser(user);
+      setAuthLoading(false);
+    });
+    return unsubscribe;
+  }, [nativeAndroid]);
+
+  useEffect(() => {
+    if (!nativeAndroid || !authUser || !authUser.emailVerified) return;
+    if (syncedUidRef.current === authUser.uid) return;
+    syncedUidRef.current = authUser.uid;
+
+    void (async () => {
+      try {
+        await syncUserProfile(
+          authUser.uid,
+          authUser.email,
+          authUser.displayName
+        );
+        const merged = await mergeWithFirestore(authUser.uid, {
+          settings,
+          records,
+          dailyLifestyle: dailyEntries,
+          skinEntries,
+        });
+        if (merged.settings) replaceAllSettings(merged.settings);
+        replaceAllRecords(merged.records);
+        replaceAllDailyEntries(merged.dailyLifestyle);
+        replaceAllSkinEntries(merged.skinEntries);
+      } catch {
+        // Offline or network unavailable — local cache continues working seamlessly
+      }
+    })();
+  }, [
+    nativeAndroid,
+    authUser,
+    settings,
+    records,
+    dailyEntries,
+    skinEntries,
+    replaceAllSettings,
+    replaceAllRecords,
+    replaceAllDailyEntries,
+    replaceAllSkinEntries,
+  ]);
 
   const insights = useMemo(
     () =>
@@ -59,6 +127,25 @@ export function App() {
       ),
     [records, dailyEntries, weeklyEntries, now, earliestTrackedDateKey]
   );
+
+  if (nativeAndroid && authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F8FA] text-sm font-medium text-[#4B5563]">
+        Loading account...
+      </div>
+    );
+  }
+
+  if (nativeAndroid && (!authUser || !authUser.emailVerified)) {
+    return (
+      <AuthView
+        unverifiedUser={authUser}
+        onAuthReady={(user) => {
+          setAuthUser(user);
+        }}
+      />
+    );
+  }
 
   if (!settings.hasCompletedOnboarding) {
     return (
@@ -128,6 +215,15 @@ export function App() {
           <SettingsPage
             todayKey={todayKey}
             settings={settings}
+            authUser={nativeAndroid ? authUser : null}
+            onSignOut={
+              nativeAndroid
+                ? () => {
+                    syncedUidRef.current = null;
+                    void signOutUser();
+                  }
+                : undefined
+            }
             onUpdateSettings={updateSettings}
             onExportData={exportData}
             onResetAllData={resetAllData}

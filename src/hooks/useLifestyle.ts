@@ -1,5 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
+  deleteDailyLifestyleEntryRemote,
+  pushDailyLifestyleEntry,
+} from '../services/firestoreSyncService';
+import {
   computeLifestyleDashboard,
   deleteDailyEntry,
   deleteWeeklyEntry,
@@ -12,7 +16,7 @@ import type {
   WeeklyLifestyleEntry,
 } from '../types/lifestyle';
 
-export function useLifestyle(now: Date) {
+export function useLifestyle(now: Date, uid: string | null = null) {
   const [dailyEntries, setDailyEntries] = useState<
     Record<string, DailyLifestyleEntry>
   >(() => lifestyleStorageService.loadDailyEntries());
@@ -29,19 +33,36 @@ export function useLifestyle(now: Date) {
       setDailyEntries((prev) => {
         const next = upsertDailyEntry(prev, dateKey, patch);
         lifestyleStorageService.saveDailyEntries(next);
+        if (uid && next[dateKey]) {
+          void pushDailyLifestyleEntry(uid, next[dateKey]).catch(() => {});
+        }
         return next;
       });
     },
-    []
+    [uid]
   );
 
-  const removeDaily = useCallback((dateKey: string) => {
-    setDailyEntries((prev) => {
-      const next = deleteDailyEntry(prev, dateKey);
-      lifestyleStorageService.saveDailyEntries(next);
-      return next;
-    });
-  }, []);
+  const removeDaily = useCallback(
+    (dateKey: string) => {
+      setDailyEntries((prev) => {
+        const next = deleteDailyEntry(prev, dateKey);
+        lifestyleStorageService.saveDailyEntries(next);
+        return next;
+      });
+      if (uid) {
+        void deleteDailyLifestyleEntryRemote(uid, dateKey).catch(() => {});
+      }
+    },
+    [uid]
+  );
+
+  const replaceAllDailyEntries = useCallback(
+    (nextEntries: Record<string, DailyLifestyleEntry>) => {
+      lifestyleStorageService.saveDailyEntries(nextEntries);
+      setDailyEntries(nextEntries);
+    },
+    []
+  );
 
   const saveWeekly = useCallback(
     (
@@ -85,6 +106,7 @@ export function useLifestyle(now: Date) {
     dashboard,
     saveDaily,
     removeDaily,
+    replaceAllDailyEntries,
     saveWeekly,
     removeWeekly,
     clearAllLifestyle,

@@ -1,8 +1,14 @@
 import { useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Download, RotateCcw, Trash2 } from 'lucide-react';
+import type { User } from 'firebase/auth';
+import { Check, ChevronDown, ChevronUp, Download, LogOut, RotateCcw, Trash2 } from 'lucide-react';
 import { AlertBanner } from '../../components/Alert/AlertBanner';
 import { BrandLogo } from '../../components/Brand/BrandLogo';
 import { RoutineCustomizer } from '../../components/Settings/RoutineCustomizer';
+import {
+  attachGoogleAccountForDrive,
+  formatAuthError,
+  getDriveAccessToken,
+} from '../../services/authService';
 import { PRODUCTS } from '../../data/products';
 import {
   DEFAULT_SCHEDULE_CONFIG,
@@ -35,6 +41,8 @@ import { validateTimeWindows } from '../../utils/scheduleUtils';
 interface SettingsPageProps {
   todayKey: string;
   settings: AppSettings;
+  authUser?: User | null;
+  onSignOut?: () => void;
   onUpdateSettings: (next: AppSettings) => void;
   onExportData: () => PersistedDataExport;
   onResetAllData: () => void;
@@ -45,6 +53,8 @@ interface SettingsPageProps {
 export function SettingsPage({
   todayKey,
   settings,
+  authUser,
+  onSignOut,
   onUpdateSettings,
   onExportData,
   onResetAllData,
@@ -59,6 +69,24 @@ export function SettingsPage({
   const [expandedGuide, setExpandedGuide] = useState<
     'aziderm-10' | 'tretin-0025' | null
   >(null);
+  const [driveConnected, setDriveConnected] = useState(() =>
+    Boolean(getDriveAccessToken())
+  );
+  const [attachingDrive, setAttachingDrive] = useState(false);
+  const [driveError, setDriveError] = useState<string | null>(null);
+
+  const handleAttachDrive = async () => {
+    setDriveError(null);
+    setAttachingDrive(true);
+    try {
+      await attachGoogleAccountForDrive();
+      setDriveConnected(true);
+    } catch (err) {
+      setDriveError(formatAuthError(err));
+    } finally {
+      setAttachingDrive(false);
+    }
+  };
 
   // Derive active products dynamically from the user's current routine & product list
   const productSource =
@@ -658,6 +686,64 @@ export function SettingsPage({
           </ul>
         </AlertBanner>
       </section>
+      )}
+
+      {/* Account & Sync (Android) */}
+      {authUser && (
+        <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-3 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+          <h2 className="text-lg font-semibold text-[#111827]">
+            Account &amp; Sync
+          </h2>
+          <p className="text-sm text-[#4B5563]">
+            Signed in as{' '}
+            <span className="font-semibold text-[#111827]">
+              {authUser.email}
+            </span>
+            . Routines, lifestyle, and settings sync to your account.
+          </p>
+
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D1D5DB] bg-[#F7F8FA] px-3.5 py-2.5 text-xs">
+            <div>
+              <p className="font-semibold text-[#111827]">
+                Google Drive Photo Storage
+              </p>
+              <p className="text-[#4B5563]">
+                {driveConnected
+                  ? 'Connected — Skin Progress photos save to your Google Drive.'
+                  : 'Attach Gmail to save Skin Progress photos privately in Drive.'}
+              </p>
+            </div>
+            {!driveConnected && (
+              <button
+                type="button"
+                disabled={attachingDrive}
+                onClick={handleAttachDrive}
+                className="shrink-0 rounded-lg bg-[#263D5A] px-2.5 py-1.5 font-semibold text-white hover:bg-[#1E3149] disabled:opacity-60"
+              >
+                {attachingDrive ? 'Linking...' : 'Attach Gmail'}
+              </button>
+            )}
+          </div>
+
+          {driveError && <AlertBanner variant="danger">{driveError}</AlertBanner>}
+
+          {onSignOut && (
+            <div className="pt-1 space-y-1.5">
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#D1D5DB] bg-white px-4 py-2 text-sm font-semibold text-[#111827] hover:bg-[#F1F3F5]"
+              >
+                <LogOut className="h-4 w-4" />
+                Sign out
+              </button>
+              <p className="text-xs text-[#4B5563]">
+                Your local routine and lifestyle data remain saved on this
+                device.
+              </p>
+            </div>
+          )}
+        </section>
       )}
 
       {/* Data Management */}

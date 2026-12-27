@@ -1,4 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
+import {
+  pushRoutineRecord,
+  pushSettings,
+} from '../services/firestoreSyncService';
 import { storageService } from '../services/storageService';
 import {
   buildRecordId,
@@ -13,7 +17,7 @@ import type { RoutineSessionType, Weekday } from '../types/routine';
 import type { AppSettings, RoutineRecord } from '../types/tracking';
 import { formatLocalDateKey, getLocalWeekday } from '../utils/dateUtils';
 
-export function useRoutineProgress(now: Date) {
+export function useRoutineProgress(now: Date, uid: string | null = null) {
   const [records, setRecords] = useState<Record<string, RoutineRecord>>(() =>
     storageService.loadRecords()
   );
@@ -28,15 +32,19 @@ export function useRoutineProgress(now: Date) {
     (
       updater: (
         prev: Record<string, RoutineRecord>
-      ) => Record<string, RoutineRecord>
+      ) => Record<string, RoutineRecord>,
+      changedRecordId?: string
     ) => {
       setRecords((prev) => {
         const next = updater(prev);
         storageService.saveRecords(next);
+        if (uid && changedRecordId && next[changedRecordId]) {
+          void pushRoutineRecord(uid, next[changedRecordId]).catch(() => {});
+        }
         return next;
       });
     },
-    []
+    [uid]
   );
 
   const toggleStep = useCallback(
@@ -46,16 +54,18 @@ export function useRoutineProgress(now: Date) {
       session: RoutineSessionType,
       stepId: string
     ) => {
-      persistRecords((prev) =>
-        toggleStepInRecords(
-          prev,
-          dateKey,
-          weekday,
-          session,
-          stepId,
-          new Date().toISOString(),
-          settings.scheduleConfig
-        )
+      persistRecords(
+        (prev) =>
+          toggleStepInRecords(
+            prev,
+            dateKey,
+            weekday,
+            session,
+            stepId,
+            new Date().toISOString(),
+            settings.scheduleConfig
+          ),
+        buildRecordId(dateKey, session)
       );
     },
     [persistRecords, settings.scheduleConfig]
@@ -63,15 +73,17 @@ export function useRoutineProgress(now: Date) {
 
   const skipRoutine = useCallback(
     (dateKey: string, weekday: Weekday, session: RoutineSessionType) => {
-      persistRecords((prev) =>
-        markRoutineSkippedInRecords(
-          prev,
-          dateKey,
-          weekday,
-          session,
-          new Date().toISOString(),
-          settings.scheduleConfig
-        )
+      persistRecords(
+        (prev) =>
+          markRoutineSkippedInRecords(
+            prev,
+            dateKey,
+            weekday,
+            session,
+            new Date().toISOString(),
+            settings.scheduleConfig
+          ),
+        buildRecordId(dateKey, session)
       );
     },
     [persistRecords, settings.scheduleConfig]
@@ -79,14 +91,36 @@ export function useRoutineProgress(now: Date) {
 
   const undoSkipRoutine = useCallback(
     (dateKey: string, _weekday: Weekday, session: RoutineSessionType) => {
-      persistRecords((prev) => undoSkipInRecords(prev, dateKey, session));
+      persistRecords(
+        (prev) => undoSkipInRecords(prev, dateKey, session),
+        buildRecordId(dateKey, session)
+      );
     },
     [persistRecords]
   );
 
-  const updateSettings = useCallback((nextSettings: AppSettings) => {
-    setSettings(nextSettings);
+  const updateSettings = useCallback(
+    (nextSettings: AppSettings) => {
+      setSettings(nextSettings);
+      storageService.saveSettings(nextSettings);
+      if (uid) {
+        void pushSettings(uid, nextSettings).catch(() => {});
+      }
+    },
+    [uid]
+  );
+
+  const replaceAllRecords = useCallback(
+    (nextRecords: Record<string, RoutineRecord>) => {
+      storageService.saveRecords(nextRecords);
+      setRecords(nextRecords);
+    },
+    []
+  );
+
+  const replaceAllSettings = useCallback((nextSettings: AppSettings) => {
     storageService.saveSettings(nextSettings);
+    setSettings(nextSettings);
   }, []);
 
   const resetAllData = useCallback(() => {
@@ -152,6 +186,8 @@ export function useRoutineProgress(now: Date) {
     skipRoutine,
     undoSkipRoutine,
     updateSettings,
+    replaceAllRecords,
+    replaceAllSettings,
     resetAllData,
     exportData,
   };

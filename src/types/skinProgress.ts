@@ -9,6 +9,7 @@ export interface SkinProgressEntry {
   dryness: SkinConditionLevel | null;
   notes: string;
   photoId: string | null;
+  driveFileId?: string;
   createdAt: string;
   updatedAt: string;
 }

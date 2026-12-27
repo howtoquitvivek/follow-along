@@ -102,6 +102,7 @@ export function upsertSkinProgressEntry(
     dryness: input.dryness,
     notes: input.notes.trim(),
     photoId: input.photoId,
+    driveFileId: input.driveFileId,
     createdAt: existing?.createdAt ?? nowIso,
     updatedAt: nowIso,
   };

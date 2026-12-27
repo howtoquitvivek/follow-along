@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Camera, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { SkinProgressSavePayload } from '../../hooks/useSkinProgress';
+import {
+  attachGoogleAccountForDrive,
+  formatAuthError,
+  getDriveAccessToken,
+} from '../../services/authService';
+import { isNativeAndroid } from '../../services/firebaseClient';
 import type {
   SkinConditionLevel,
   SkinProgressEntry,
@@ -89,6 +95,26 @@ export function SkinProgressView({
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [removeExistingPhoto, setRemoveExistingPhoto] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [driveConnected, setDriveConnected] = useState(() =>
+    Boolean(getDriveAccessToken())
+  );
+  const [attachingDrive, setAttachingDrive] = useState(false);
+  const [driveError, setDriveError] = useState<string | null>(null);
+
+  const needsDriveAttachment = isNativeAndroid() && !driveConnected;
+
+  const handleAttachDrive = async () => {
+    setDriveError(null);
+    setAttachingDrive(true);
+    try {
+      await attachGoogleAccountForDrive();
+      setDriveConnected(true);
+    } catch (err) {
+      setDriveError(formatAuthError(err));
+    } finally {
+      setAttachingDrive(false);
+    }
+  };
 
   // Comparison state
   const photoEntries = entries.filter((e) => e.photoId !== null);
@@ -218,6 +244,24 @@ export function SkinProgressView({
             <span className="block text-sm font-medium text-[#111827]">
               Face photo (optional)
             </span>
+            {needsDriveAttachment && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#B8CCE0] bg-[#EBF2F8] px-3 py-2 text-xs text-[#111827]">
+                <span>
+                  Optional: attach Gmail to back up photos to your Google Drive.
+                </span>
+                <button
+                  type="button"
+                  disabled={attachingDrive}
+                  onClick={handleAttachDrive}
+                  className="shrink-0 rounded-lg bg-[#263D5A] px-2.5 py-1.5 font-semibold text-white hover:bg-[#1E3149] disabled:opacity-60"
+                >
+                  {attachingDrive ? 'Linking...' : 'Attach Gmail'}
+                </button>
+              </div>
+            )}
+            {driveError && (
+              <p className="text-xs font-medium text-[#93372E]">{driveError}</p>
+            )}
             <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[#A9BED0] bg-[#F1F3F5] px-3 py-3 text-sm font-semibold text-[#263D5A] hover:bg-[#EBF1F6]">
               <Camera className="h-4 w-4" />
               <span>

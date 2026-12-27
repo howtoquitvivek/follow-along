@@ -305,6 +305,7 @@ export function TodayPage({
         timeWindowLabel={morningTimeLabel}
         readOnly={isMorningFuture}
         statusBadgeOverride={isMorningFuture ? 'Upcoming' : undefined}
+        customProducts={settings.scheduleConfig.customProducts}
         subtitle={
           isMorningFuture
             ? isToday
@@ -334,6 +335,7 @@ export function TodayPage({
         timeWindowLabel={nightTimeLabel}
         readOnly={isNightFuture}
         statusBadgeOverride={isNightFuture ? 'Upcoming' : undefined}
+        customProducts={settings.scheduleConfig.customProducts}
         subtitle={
           isNightFuture
             ? isToday

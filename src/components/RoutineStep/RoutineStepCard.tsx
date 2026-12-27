@@ -16,7 +16,12 @@ import {
   APPLICATION_GUIDANCE_DISCLAIMER,
   TREATMENT_GUIDES,
 } from '../../data/treatmentGuides';
-import type { ProductCategory, RoutineStepDefinition } from '../../types/routine';
+import type {
+  CustomProductGuide,
+  Product,
+  ProductCategory,
+  RoutineStepDefinition,
+} from '../../types/routine';
 import { formatTimestampTime } from '../../utils/dateUtils';
 import { AlertBanner } from '../Alert/AlertBanner';
 
@@ -27,6 +32,7 @@ interface RoutineStepCardProps {
   isDisabled?: boolean;
   readOnly?: boolean;
   completedAt?: string;
+  customProduct?: Product;
   onToggle: (stepId: string) => void;
 }
 
@@ -65,14 +71,27 @@ export function RoutineStepCard({
   isDisabled = false,
   readOnly = false,
   completedAt,
+  customProduct,
   onToggle,
 }: RoutineStepCardProps) {
   const [showGuide, setShowGuide] = useState(false);
   const stepNumFormatted = String(step.stepNumber).padStart(2, '0');
-  const guide =
+  const customGuide = customProduct?.guide;
+  const hasCustomGuide = Boolean(
+    customGuide &&
+      (customGuide.amountSummary ||
+        (customGuide.howMuch && customGuide.howMuch.length > 0) ||
+        (customGuide.whereToApply && customGuide.whereToApply.length > 0) ||
+        (customGuide.avoidAreas && customGuide.avoidAreas.length > 0) ||
+        customGuide.extraTip)
+  );
+  const builtInGuide =
     step.productId === 'aziderm-10' || step.productId === 'tretin-0025'
       ? TREATMENT_GUIDES[step.productId]
       : null;
+  const guide: CustomProductGuide | null = hasCustomGuide
+    ? (customGuide ?? null)
+    : builtInGuide;
 
   const isLocked = !readOnly && !isCompleted && !isCurrent && isDisabled;
 
@@ -170,7 +189,10 @@ export function RoutineStepCard({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-sm font-medium text-[#275382] hover:bg-[#EBF2F8]"
               >
                 <Info className="h-4 w-4" aria-hidden="true" />
-                <span>Application guide ({guide.amountSummary})</span>
+                <span>
+                  Application guide
+                  {guide.amountSummary ? ` (${guide.amountSummary})` : ''}
+                </span>
                 {showGuide ? (
                   <ChevronUp className="h-4 w-4" />
                 ) : (
@@ -180,27 +202,31 @@ export function RoutineStepCard({
 
               {showGuide && (
                 <div className="mt-2.5 space-y-3 rounded-2xl border border-[#B8CCE0] bg-[#EBF2F8] p-3.5 text-sm text-[#111827]">
-                  <div>
-                    <p className="font-semibold text-[#275382]">How much</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-4 text-[#111827]">
-                      {guide.howMuch.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
+                  {guide.howMuch && guide.howMuch.length > 0 && (
+                    <div>
+                      <p className="font-semibold text-[#275382]">How much</p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#111827]">
+                        {guide.howMuch.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
-                  <div>
-                    <p className="font-semibold text-[#275382]">
-                      Where to apply
-                    </p>
-                    <ul className="mt-1 list-disc space-y-1 pl-4 text-[#111827]">
-                      {guide.whereToApply.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </div>
+                  {guide.whereToApply && guide.whereToApply.length > 0 && (
+                    <div>
+                      <p className="font-semibold text-[#275382]">
+                        Where to apply
+                      </p>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#111827]">
+                        {guide.whereToApply.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
-                  {guide.avoidAreas && (
+                  {guide.avoidAreas && guide.avoidAreas.length > 0 && (
                     <div>
                       <p className="font-semibold text-[#93372E]">
                         Avoid these areas

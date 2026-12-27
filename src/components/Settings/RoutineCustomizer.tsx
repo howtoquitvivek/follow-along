@@ -567,6 +567,121 @@ export function RoutineCustomizer({
                           className="w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm text-[#111827]"
                         />
                       </label>
+
+                      <div className="space-y-2 border-t border-[#D1D5DB] pt-2.5">
+                        <p className="text-xs font-semibold text-[#263D5A]">
+                          Application guide (optional)
+                        </p>
+                        <label className="block space-y-1">
+                          <span className="text-xs font-medium text-[#4B5563]">
+                            Amount summary
+                          </span>
+                          <input
+                            type="text"
+                            value={product.guide?.amountSummary ?? ''}
+                            placeholder="e.g. 2-3 drops, Thin film"
+                            onChange={(e) =>
+                              handleUpdateProduct(product.id, {
+                                guide: {
+                                  ...(product.guide ?? {}),
+                                  amountSummary: e.target.value || undefined,
+                                },
+                              })
+                            }
+                            className="w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm text-[#111827]"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-xs font-medium text-[#4B5563]">
+                            How much (one point per line)
+                          </span>
+                          <textarea
+                            rows={2}
+                            value={(product.guide?.howMuch ?? []).join('\n')}
+                            placeholder="e.g. Apply 2-3 drops to dry skin."
+                            onChange={(e) => {
+                              const items = e.target.value
+                                .split('\n')
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                              handleUpdateProduct(product.id, {
+                                guide: {
+                                  ...(product.guide ?? {}),
+                                  howMuch: items.length > 0 ? items : undefined,
+                                },
+                              });
+                            }}
+                            className="w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm text-[#111827]"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-xs font-medium text-[#4B5563]">
+                            Where to apply (one point per line)
+                          </span>
+                          <textarea
+                            rows={2}
+                            value={(product.guide?.whereToApply ?? []).join('\n')}
+                            placeholder="e.g. Cheeks and forehead"
+                            onChange={(e) => {
+                              const items = e.target.value
+                                .split('\n')
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                              handleUpdateProduct(product.id, {
+                                guide: {
+                                  ...(product.guide ?? {}),
+                                  whereToApply:
+                                    items.length > 0 ? items : undefined,
+                                },
+                              });
+                            }}
+                            className="w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm text-[#111827]"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-xs font-medium text-[#4B5563]">
+                            Avoid these areas (one point per line)
+                          </span>
+                          <textarea
+                            rows={2}
+                            value={(product.guide?.avoidAreas ?? []).join('\n')}
+                            placeholder="e.g. Eyelids and lips"
+                            onChange={(e) => {
+                              const items = e.target.value
+                                .split('\n')
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                              handleUpdateProduct(product.id, {
+                                guide: {
+                                  ...(product.guide ?? {}),
+                                  avoidAreas:
+                                    items.length > 0 ? items : undefined,
+                                },
+                              });
+                            }}
+                            className="w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm text-[#111827]"
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-xs font-medium text-[#4B5563]">
+                            Tip (optional)
+                          </span>
+                          <input
+                            type="text"
+                            value={product.guide?.extraTip ?? ''}
+                            placeholder="e.g. Wait 2 minutes before moisturizer"
+                            onChange={(e) =>
+                              handleUpdateProduct(product.id, {
+                                guide: {
+                                  ...(product.guide ?? {}),
+                                  extraTip: e.target.value || undefined,
+                                },
+                              })
+                            }
+                            className="w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm text-[#111827]"
+                          />
+                        </label>
+                      </div>
                     </div>
                   )}
                 </div>

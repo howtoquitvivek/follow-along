@@ -1,5 +1,6 @@
 import { Clock, Moon, RotateCcw, SkipForward, Sun } from 'lucide-react';
 import type {
+  Product,
   RoutineSessionType,
   RoutineStepDefinition,
 } from '../../types/routine';
@@ -18,6 +19,7 @@ interface RoutineCardProps {
   timeWindowLabel?: string;
   readOnly?: boolean;
   statusBadgeOverride?: string;
+  customProducts?: Product[];
   onToggleStep: (stepId: string) => void;
   onSkipRoutine: () => void;
   onUndoSkip: () => void;
@@ -54,6 +56,7 @@ export function RoutineCard({
   timeWindowLabel,
   readOnly = false,
   statusBadgeOverride,
+  customProducts,
   onToggleStep,
   onSkipRoutine,
   onUndoSkip,
@@ -171,6 +174,10 @@ export function RoutineCard({
             (!isCompleted && !previousCompleted) ||
             (isCompleted && nextCompleted);
 
+          const customProduct = step.productId
+            ? customProducts?.find((p) => p.id === step.productId)
+            : undefined;
+
           return (
             <RoutineStepCard
               key={step.id}
@@ -180,6 +187,7 @@ export function RoutineCard({
               isDisabled={isStepDisabled}
               readOnly={readOnly}
               completedAt={completedAt}
+              customProduct={customProduct}
               onToggle={onToggleStep}
             />
           );

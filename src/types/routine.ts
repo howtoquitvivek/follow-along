@@ -16,6 +16,14 @@ export type ProductCategory =
   | 'sunscreen'
   | 'prep';
 
+export interface CustomProductGuide {
+  amountSummary?: string;
+  howMuch?: string[];
+  whereToApply?: string[];
+  avoidAreas?: string[];
+  extraTip?: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -23,6 +31,7 @@ export interface Product {
   category: ProductCategory;
   activeInRoutine: boolean;
   notes?: string;
+  guide?: CustomProductGuide;
 }
 
 export interface RoutineStepDefinition {

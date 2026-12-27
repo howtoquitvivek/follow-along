@@ -106,6 +106,14 @@ function DailyEntryDetailCard({
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-xl border border-[#D1D5DB] bg-[#F7F8FA] p-3">
+              <p className="text-xs font-medium text-[#4B5563]">Water</p>
+              <p className="mt-0.5 text-[15px] font-semibold text-[#111827]">
+                {entry.waterMl !== null && entry.waterMl !== undefined
+                  ? `${entry.waterMl} ml`
+                  : 'Not answered'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#D1D5DB] bg-[#F7F8FA] p-3">
               <p className="text-xs font-medium text-[#4B5563]">Cigarettes</p>
               <p className="mt-0.5 text-[15px] font-semibold text-[#111827]">
                 {entry.cigarettesCount !== null

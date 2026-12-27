@@ -12,10 +12,7 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-react';
-import {
-  APPLICATION_GUIDANCE_DISCLAIMER,
-  TREATMENT_GUIDES,
-} from '../../data/treatmentGuides';
+import { APPLICATION_GUIDANCE_DISCLAIMER } from '../../data/treatmentGuides';
 import type {
   CustomProductGuide,
   Product,
@@ -85,13 +82,9 @@ export function RoutineStepCard({
         (customGuide.avoidAreas && customGuide.avoidAreas.length > 0) ||
         customGuide.extraTip)
   );
-  const builtInGuide =
-    step.productId === 'aziderm-10' || step.productId === 'tretin-0025'
-      ? TREATMENT_GUIDES[step.productId]
-      : null;
   const guide: CustomProductGuide | null = hasCustomGuide
     ? (customGuide ?? null)
-    : builtInGuide;
+    : null;
 
   const isLocked = !readOnly && !isCompleted && !isCurrent && isDisabled;
 

@@ -31,7 +31,21 @@ export interface RoutineRecord {
   updatedAt: string;
 }
 
+export type AppThemeMode = 'light' | 'dark' | 'system';
+
+export interface NotificationSettings {
+  morningReminderEnabled: boolean;
+  morningReminderMinutes: number;
+  nightReminderEnabled: boolean;
+  nightReminderMinutes: number;
+  waterReminderEnabled: boolean;
+  waterIntervalHours: number;
+  waterStartMinutes: number;
+  waterEndMinutes: number;
+}
+
 export interface LifestyleTrackingPreferences {
+  water: boolean;
   smoking: boolean;
   alcohol: boolean;
   exercise: boolean;
@@ -45,6 +59,10 @@ export interface AppSettings {
   scheduleConfig: ScheduleConfig;
   hasCompletedOnboarding?: boolean;
   trackingPreferences?: LifestyleTrackingPreferences;
+  theme?: AppThemeMode;
+  waterGoalMl?: number;
+  notifications?: NotificationSettings;
+  profileName?: string;
 }
 
 export type DayHistoryStatus = 'completed' | 'partial' | 'missed' | 'upcoming';

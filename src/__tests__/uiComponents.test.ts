@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { OnboardingView } from '../components/Onboarding/OnboardingView';
 import { RoutineStepCard } from '../components/RoutineStep/RoutineStepCard';
 import { RoutineCustomizer } from '../components/Settings/RoutineCustomizer';
+import { QuickTrackWidgets } from '../components/Widgets/QuickTrackWidgets';
 import {
   DEFAULT_SCHEDULE_CONFIG,
   DEFAULT_TIME_WINDOWS,
@@ -26,6 +27,9 @@ describe('UI Components: Onboarding, Date Switcher, Customizer & Custom Guides',
       })
     );
     expect(html).toContain('Lifestyle Check-in Options');
+    expect(html).toContain('Appearance');
+    expect(html).toContain('Night');
+    expect(html).toContain('Water Intake');
     expect(html).toContain('Smoking');
     expect(html).toContain('Alcohol');
     expect(html).toContain('aria-checked="false"');
@@ -39,6 +43,7 @@ describe('UI Components: Onboarding, Date Switcher, Customizer & Custom Guides',
       scheduleConfig: DEFAULT_SCHEDULE_CONFIG,
       hasCompletedOnboarding: true,
       trackingPreferences: {
+        water: true,
         smoking: false,
         alcohol: false,
         exercise: true,
@@ -145,5 +150,30 @@ describe('UI Components: Onboarding, Date Switcher, Customizer & Custom Guides',
     expect(html).toContain('PM Treatment');
     expect(html).toContain('Add step');
     expect(html).toContain('Product List');
+  });
+
+  it('renders Material-style QuickTrackWidgets for water and smokes', () => {
+    const html = renderToString(
+      createElement(QuickTrackWidgets, {
+        dateKey: '2026-12-27',
+        waterGoalMl: 2500,
+        existingEntry: {
+          dateKey: '2026-12-27',
+          cigarettesCount: 2,
+          masturbation: null,
+          sleepHours: null,
+          wellbeingRating: null,
+          waterMl: 1250,
+          createdAt: '2026-12-27T10:00:00Z',
+          updatedAt: '2026-12-27T10:00:00Z',
+        },
+        onSaveDaily: vi.fn(),
+      })
+    );
+    expect(html).toContain('Water Intake');
+    expect(html).toContain('50%');
+    expect(html).toContain('250 ml');
+    expect(html).toContain('500 ml');
+    expect(html).toContain('Smokes Today');
   });
 });

@@ -61,51 +61,39 @@ describe('Exact Dermatologist Skincare Schedule', () => {
     'sunday',
   ];
 
-  it('includes Aziderm 10% only on Monday, Wednesday, and Friday mornings', () => {
+  it('uses generic basic routine steps by default across the week', () => {
     for (const day of allDays) {
-      const morning = WEEKLY_SCHEDULE[day].morning;
-      const hasAziderm = morning.some((s) => s.productId === 'aziderm-10');
-      if (azidermDays.includes(day)) {
-        expect(hasAziderm).toBe(true);
-        expect(morning).toHaveLength(4);
-      } else {
-        expect(hasAziderm).toBe(false);
-        expect(morning).toHaveLength(3);
-      }
+      expect(WEEKLY_SCHEDULE[day].morning).toHaveLength(3);
+      expect(WEEKLY_SCHEDULE[day].night).toHaveLength(2);
+      expect(WEEKLY_SCHEDULE[day].morningLabel).toBe('Basic routine');
+      expect(WEEKLY_SCHEDULE[day].nightLabel).toBe('Basic routine');
     }
   });
 
-  it('includes Tretin 0.025% and dry-wait step only on Monday and Thursday nights', () => {
+  it('includes treatment steps when configured via frequency', () => {
+    const withTreatment = generateWeeklySchedule({
+      startDateKey: '',
+      azidermDaysPerWeek: 3,
+      tretinDaysPerWeek: 2,
+    });
     for (const day of allDays) {
-      const night = WEEKLY_SCHEDULE[day].night;
-      const hasTretin = night.some((s) => s.productId === 'tretin-0025');
-      const hasDryWait = night.some((s) => s.id === 'pm-dry-wait');
-      if (tretinDays.includes(day)) {
-        expect(hasTretin).toBe(true);
-        expect(hasDryWait).toBe(true);
-        expect(night).toHaveLength(4);
+      const morning = withTreatment[day].morning;
+      const night = withTreatment[day].night;
+      if (azidermDays.includes(day)) {
+        expect(morning).toHaveLength(4);
       } else {
-        expect(hasTretin).toBe(false);
-        expect(hasDryWait).toBe(false);
+        expect(morning).toHaveLength(3);
+      }
+      if (tretinDays.includes(day)) {
+        expect(night).toHaveLength(3);
+      } else {
         expect(night).toHaveLength(2);
       }
     }
   });
 
-  it('never includes any excluded/inactive products in any scheduled step', () => {
-    const inactiveNames = INACTIVE_PRODUCTS.map((p) => p.name.toLowerCase());
-    for (const day of allDays) {
-      const steps = [
-        ...WEEKLY_SCHEDULE[day].morning,
-        ...WEEKLY_SCHEDULE[day].night,
-      ];
-      for (const step of steps) {
-        const nameLower = step.productName.toLowerCase();
-        for (const excluded of inactiveNames) {
-          expect(nameLower).not.toContain(excluded);
-        }
-      }
-    }
+  it('has no hardcoded excluded products by default', () => {
+    expect(INACTIVE_PRODUCTS).toHaveLength(0);
   });
 });
 
@@ -134,14 +122,14 @@ describe('Local Date Handling & Month/Year Transitions', () => {
 });
 
 describe('Time-Aware Routine Selection', () => {
-  it('shows morning routine during morning window (5:00 AM - 12:00 PM)', () => {
+  it('shows morning routine during morning window (5:00 AM - 1:00 PM)', () => {
     const morningTime = new Date(2026, 11, 7, 8, 30, 0); // Monday Dec 7, 2026 8:30 AM
     const ctx = determineActiveContext(morningTime, DEFAULT_TIME_WINDOWS);
     expect(ctx.period).toBe('morning');
     expect(ctx.primarySession).toBe('morning');
-    expect(ctx.primaryLabel).toBe('Aziderm 10% Gel');
+    expect(ctx.primaryLabel).toBe('Basic routine');
     expect(ctx.nextUp.session).toBe('night');
-    expect(ctx.nextUp.label).toBe('Tretin 0.025%');
+    expect(ctx.nextUp.label).toBe('Basic routine');
   });
 
   it('shows pending morning during midday, and hides primary once morning is completed', () => {
@@ -176,7 +164,7 @@ describe('Time-Aware Routine Selection', () => {
     const ctx = determineActiveContext(nightTime, DEFAULT_TIME_WINDOWS);
     expect(ctx.period).toBe('night');
     expect(ctx.primarySession).toBe('night');
-    expect(ctx.primaryLabel).toBe('Tretin 0.025%');
+    expect(ctx.primaryLabel).toBe('Basic routine');
     expect(ctx.nextUp.session).toBe('morning');
     expect(ctx.nextUp.isTomorrow).toBe(true);
     expect(ctx.nextUp.weekday).toBe('tuesday');
@@ -266,29 +254,29 @@ describe('Tracking, Undo, Skip, and Statistics', () => {
       azidermDaysPerWeek: 3,
       tretinDaysPerWeek: 2,
     });
-    expect(custom.tuesday.morningLabel).toBe('Aziderm 10% Gel');
-    expect(custom.thursday.morningLabel).toBe('Aziderm 10% Gel');
-    expect(custom.saturday.morningLabel).toBe('Aziderm 10% Gel');
+    expect(custom.tuesday.morningLabel).toBe('Morning treatment');
+    expect(custom.thursday.morningLabel).toBe('Morning treatment');
+    expect(custom.saturday.morningLabel).toBe('Morning treatment');
     expect(custom.monday.morningLabel).toBe('Basic routine');
 
-    expect(custom.tuesday.nightLabel).toBe('Tretin 0.025%');
-    expect(custom.friday.nightLabel).toBe('Tretin 0.025%');
+    expect(custom.tuesday.nightLabel).toBe('Night treatment');
+    expect(custom.friday.nightLabel).toBe('Night treatment');
     expect(custom.monday.nightLabel).toBe('Basic routine');
 
-    // Custom 4-day Aziderm and 3-day Tretin starting Wednesday 2026-12-09
+    // Custom 4-day AM and 3-day PM treatment starting Wednesday 2026-12-09
     const customFreq = generateWeeklySchedule({
       startDateKey: '2026-12-09',
       azidermDaysPerWeek: 4,
       tretinDaysPerWeek: 3,
     });
-    const azidermCount = Object.values(customFreq).filter(
-      (d) => d.morningLabel === 'Aziderm 10% Gel'
+    const amCount = Object.values(customFreq).filter(
+      (d) => d.morningLabel === 'Morning treatment'
     ).length;
-    const tretinCount = Object.values(customFreq).filter(
-      (d) => d.nightLabel === 'Tretin 0.025%'
+    const pmCount = Object.values(customFreq).filter(
+      (d) => d.nightLabel === 'Night treatment'
     ).length;
-    expect(azidermCount).toBe(4);
-    expect(tretinCount).toBe(3);
+    expect(amCount).toBe(4);
+    expect(pmCount).toBe(3);
   });
 
   it('returns current week dates in Monday-to-Sunday (M T W T F S S) order', () => {
@@ -323,8 +311,8 @@ describe('Tracking, Undo, Skip, and Statistics', () => {
     let records: Record<string, RoutineRecord> = {};
     const day = '2026-12-07'; // Monday
     records = toggleStepInRecords(records, day, 'monday', 'morning', 'am-cleanse');
-    records = toggleStepInRecords(records, day, 'monday', 'morning', 'am-aziderm');
     records = toggleStepInRecords(records, day, 'monday', 'morning', 'am-moisturize');
+    records = toggleStepInRecords(records, day, 'monday', 'morning', 'am-sunscreen');
 
     expect(records[buildRecordId(day, 'morning')].completedSteps).toHaveLength(3);
 

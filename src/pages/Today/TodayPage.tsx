@@ -8,6 +8,7 @@ import {
   type WeeklyConsistencyDay,
 } from '../../components/ProgressIndicator/ProgressBar';
 import { RoutineCard } from '../../components/RoutineCard/RoutineCard';
+import { QuickTrackWidgets } from '../../components/Widgets/QuickTrackWidgets';
 import { MEDICAL_DISCLAIMER, WEEKDAY_LABELS } from '../../data/routineSchedule';
 import { computeDailyOverview } from '../../services/insightsService';
 import { routineService } from '../../services/routineService';
@@ -281,6 +282,15 @@ export function TodayPage({
         <DailyOverviewCard
           overview={dailyOverview}
           trackingPreferences={settings.trackingPreferences}
+        />
+
+        <QuickTrackWidgets
+          dateKey={selectedDateKey}
+          existingEntry={selectedLifestyleEntry}
+          trackingPreferences={settings.trackingPreferences}
+          waterGoalMl={settings.waterGoalMl}
+          readOnly={isFutureDate}
+          onSaveDaily={onSaveDaily}
         />
 
         {isBeforeConfiguredStart && (

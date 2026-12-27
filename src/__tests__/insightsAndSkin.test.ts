@@ -45,7 +45,7 @@ describe('Daily Overview', () => {
       night
     );
     expect(emptyOverview.skincareCompletedSteps).toBe(0);
-    expect(emptyOverview.skincareTotalSteps).toBe(6); // 4 morning (Aziderm) + 2 night
+    expect(emptyOverview.skincareTotalSteps).toBe(5); // 3 morning + 2 night
     expect(emptyOverview.lifestyleStatus).toBe('pending');
     expect(emptyOverview.sleepHours).toBeNull();
     expect(emptyOverview.wellbeingRating).toBeNull();
@@ -55,7 +55,7 @@ describe('Daily Overview', () => {
       ...morning,
       completedSteps: [
         { stepId: 'am-cleanse', completedAt: '2026-12-09T08:00:00Z' },
-        { stepId: 'am-aziderm', completedAt: '2026-12-09T08:02:00Z' },
+        { stepId: 'am-moisturize', completedAt: '2026-12-09T08:02:00Z' },
       ],
     };
     const lifestyle: DailyLifestyleEntry = {
@@ -79,7 +79,7 @@ describe('Daily Overview', () => {
     expect(updatedOverview.lifestyleStatus).toBe('completed');
     expect(updatedOverview.sleepHours).toBe(7.5);
     expect(updatedOverview.wellbeingRating).toBe('good');
-    expect(updatedOverview.dailyProgressPercent).toBe(43); // 3 / 7
+    expect(updatedOverview.dailyProgressPercent).toBe(50); // 3 / 6
   });
 });
 

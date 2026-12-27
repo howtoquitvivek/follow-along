@@ -8,6 +8,7 @@ import {
   validateCigarettesInput,
   validateDaysPerWeekInput,
   validateSleepHoursInput,
+  validateWaterMlInput,
 } from '../services/lifestyleService';
 import { LifestyleStorageService } from '../services/lifestyleStorageService';
 import type { StorageBackend } from '../services/storageService';
@@ -51,6 +52,13 @@ describe('Lifestyle Input Validation', () => {
     expect(validateDaysPerWeekInput('')).toEqual({ valid: true, value: null });
     expect(validateDaysPerWeekInput('3')).toEqual({ valid: true, value: 3 });
     expect(validateDaysPerWeekInput('8').valid).toBe(false);
+  });
+
+  it('validates water ml input including blank and bounds', () => {
+    expect(validateWaterMlInput('')).toEqual({ valid: true, value: null });
+    expect(validateWaterMlInput('1500')).toEqual({ valid: true, value: 1500 });
+    expect(validateWaterMlInput('-100').valid).toBe(false);
+    expect(validateWaterMlInput('12000').valid).toBe(false);
   });
 });
 

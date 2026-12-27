@@ -1,6 +1,15 @@
 import { useState } from 'react';
 import type { User } from 'firebase/auth';
-import { Check, ChevronDown, ChevronUp, Download, LogOut, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  LogOut,
+  Monitor,
+  Moon,
+  RotateCcw,
+  Sun,
+  User as UserIcon,
+} from 'lucide-react';
 import { AlertBanner } from '../../components/Alert/AlertBanner';
 import { BrandLogo } from '../../components/Brand/BrandLogo';
 import { RoutineCustomizer } from '../../components/Settings/RoutineCustomizer';
@@ -11,28 +20,27 @@ import {
 } from '../../services/authService';
 import { PRODUCTS } from '../../data/products';
 import {
+  DEFAULT_NOTIFICATION_SETTINGS,
   DEFAULT_SCHEDULE_CONFIG,
   DEFAULT_TIME_WINDOWS,
   DEFAULT_TRACKING_PREFERENCES,
+  DEFAULT_WATER_GOAL_ML,
   MEDICAL_DISCLAIMER,
   WEEKDAY_LABELS,
   WEEKDAY_ORDER,
 } from '../../data/routineSchedule';
-import {
-  APPLICATION_GUIDANCE_DISCLAIMER,
-  IMPORTANT_TREATMENT_INSTRUCTIONS,
-  TREATMENT_GUIDES,
-} from '../../data/treatmentGuides';
+import { sendTestNotification } from '../../services/notificationService';
 import { routineService } from '../../services/routineService';
 import type { Product } from '../../types/routine';
 import type {
   AppSettings,
+  AppThemeMode,
   LifestyleTrackingPreferences,
-  PersistedDataExport,
+  NotificationSettings,
 } from '../../types/tracking';
 import {
-  formatLocalDateKey,
   formatMinutesReadable,
+  formatTimestampTime,
   minutesToTimeInputValue,
   timeInputValueToMinutes,
 } from '../../utils/dateUtils';
@@ -42,38 +50,45 @@ interface SettingsPageProps {
   todayKey: string;
   settings: AppSettings;
   authUser?: User | null;
+  lastSyncedAt?: string | null;
+  onSyncNow?: () => Promise<void>;
   onSignOut?: () => void;
   onUpdateSettings: (next: AppSettings) => void;
-  onExportData: () => PersistedDataExport;
-  onResetAllData: () => void;
-  onResetLifestyleData: () => void;
-  onResetSkinProgressData: () => Promise<void>;
 }
 
 export function SettingsPage({
   todayKey,
   settings,
   authUser,
+  lastSyncedAt,
+  onSyncNow,
   onSignOut,
   onUpdateSettings,
-  onExportData,
-  onResetAllData,
-  onResetLifestyleData,
-  onResetSkinProgressData,
 }: SettingsPageProps) {
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [confirmLifestyleReset, setConfirmLifestyleReset] = useState(false);
-  const [confirmSkinReset, setConfirmSkinReset] = useState(false);
-  const [exportMessage, setExportMessage] = useState<string | null>(null);
   const [timeError, setTimeError] = useState<string | null>(null);
-  const [expandedGuide, setExpandedGuide] = useState<
-    'aziderm-10' | 'tretin-0025' | null
-  >(null);
   const [driveConnected, setDriveConnected] = useState(() =>
     Boolean(getDriveAccessToken())
   );
   const [attachingDrive, setAttachingDrive] = useState(false);
   const [driveError, setDriveError] = useState<string | null>(null);
+  const [notifNotice, setNotifNotice] = useState<string | null>(null);
+  const [syncingNow, setSyncingNow] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+
+  const notificationSettings: NotificationSettings = {
+    ...DEFAULT_NOTIFICATION_SETTINGS,
+    ...(settings.notifications ?? {}),
+  };
+
+  const updateNotifications = (patch: Partial<NotificationSettings>) => {
+    onUpdateSettings({
+      ...settings,
+      notifications: {
+        ...notificationSettings,
+        ...patch,
+      },
+    });
+  };
 
   const handleAttachDrive = async () => {
     setDriveError(null);
@@ -120,22 +135,15 @@ export function SettingsPage({
     }
   }
   const activeProducts = Array.from(activeProductsMap.values());
-  const activeGuideIds = (['aziderm-10', 'tretin-0025'] as const).filter((id) =>
-    activeProductsMap.has(id)
-  );
 
   const morningTreatmentName =
     settings.scheduleConfig.customTemplates?.morningTreatment?.find(
       (s) => s.category === 'treatment'
-    )?.productName ?? 'Aziderm 10% Gel';
+    )?.productName ?? 'Morning Treatment';
   const nightTreatmentName =
     settings.scheduleConfig.customTemplates?.nightTreatment?.find(
       (s) => s.category === 'treatment'
-    )?.productName ?? 'Tretin 0.025%';
-
-  const isFrequencyIncreased =
-    settings.scheduleConfig.azidermDaysPerWeek > 3 ||
-    settings.scheduleConfig.tretinDaysPerWeek > 2;
+    )?.productName ?? 'Night Treatment';
 
   const handleTimeChange = (
     field: keyof AppSettings['timeWindows'],
@@ -185,27 +193,17 @@ export function SettingsPage({
     });
   };
 
-  const handleExport = () => {
-    const data = onExportData();
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `follow-along-history-${formatLocalDateKey(new Date())}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    setExportMessage('Routine history exported as JSON.');
-    window.setTimeout(() => setExportMessage(null), 3000);
-  };
+  const displayName =
+    settings.profileName ??
+    authUser?.displayName ??
+    (authUser?.email ? authUser.email.split('@')[0] : 'Personal Profile');
 
-  const handleConfirmReset = () => {
-    onResetAllData();
-    setConfirmReset(false);
-  };
+  const initials = displayName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('') || 'FA';
 
   return (
     <div className="space-y-6">
@@ -214,9 +212,136 @@ export function SettingsPage({
           Settings
         </h1>
         <p className="mt-0.5 text-sm text-[#4B5563]">
-          Schedule reference, routine windows, and local data.
+          Profile, routine setup, appearance, and reminders.
         </p>
       </header>
+
+      {/* Profile */}
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#263D5A] text-base font-bold text-white">
+            {initials}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="truncate text-lg font-semibold text-[#111827]">
+                {displayName}
+              </h2>
+              <span className="rounded-md border border-[#B5CBBF] bg-[#EAF1ED] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#2E5A44]">
+                {authUser ? 'Cloud Sync' : 'Local Dev'}
+              </span>
+            </div>
+            <p className="truncate text-xs text-[#4B5563]">
+              {authUser?.email ?? 'Browser development session (auth-free)'}
+            </p>
+          </div>
+        </div>
+
+        <label className="block space-y-1">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4B5563]">
+            <UserIcon className="h-3.5 w-3.5" />
+            Display name
+          </span>
+          <input
+            type="text"
+            value={settings.profileName ?? authUser?.displayName ?? ''}
+            placeholder="Your name"
+            onChange={(e) =>
+              onUpdateSettings({
+                ...settings,
+                profileName: e.target.value,
+              })
+            }
+            className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-sm text-[#111827]"
+          />
+        </label>
+
+        {/* Cloud Sync status & manual Sync now */}
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D1D5DB] bg-[#F7F8FA] px-3.5 py-2.5 text-xs">
+          <div>
+            <p className="font-semibold text-[#111827]">Cloud Sync</p>
+            <p className="text-[#4B5563]">
+              {authUser
+                ? lastSyncedAt
+                  ? `Synced at ${formatTimestampTime(lastSyncedAt)}`
+                  : 'Connected to your account'
+                : 'Local mode (sign in on Android or ?auth=1 to sync)'}
+            </p>
+          </div>
+          {onSyncNow && (
+            <button
+              type="button"
+              disabled={syncingNow}
+              onClick={async () => {
+                setSyncingNow(true);
+                setSyncNotice(null);
+                try {
+                  await onSyncNow();
+                  setSyncNotice('Synced.');
+                  window.setTimeout(() => setSyncNotice(null), 2500);
+                } catch {
+                  setSyncNotice('Sync failed — will retry when online.');
+                } finally {
+                  setSyncingNow(false);
+                }
+              }}
+              className="shrink-0 rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 font-semibold text-[#263D5A] hover:bg-[#EBF1F6] disabled:opacity-60"
+            >
+              {syncingNow ? 'Syncing...' : 'Sync now'}
+            </button>
+          )}
+        </div>
+
+        {syncNotice && <AlertBanner variant="info">{syncNotice}</AlertBanner>}
+
+        {authUser && (
+          <>
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D1D5DB] bg-[#F7F8FA] px-3.5 py-2.5 text-xs">
+              <div>
+                <p className="font-semibold text-[#111827]">
+                  Google Drive Photo Storage
+                </p>
+                <p className="text-[#4B5563]">
+                  {driveConnected
+                    ? 'Connected — Skin Progress photos back up to Drive.'
+                    : 'Attach Gmail to back up Skin Progress photos to Drive.'}
+                </p>
+              </div>
+              {!driveConnected && (
+                <button
+                  type="button"
+                  disabled={attachingDrive}
+                  onClick={handleAttachDrive}
+                  className="shrink-0 rounded-lg bg-[#263D5A] px-2.5 py-1.5 font-semibold text-white hover:bg-[#1E3149] disabled:opacity-60"
+                >
+                  {attachingDrive ? 'Linking...' : 'Attach Gmail'}
+                </button>
+              )}
+            </div>
+
+            {driveError && (
+              <AlertBanner variant="danger">{driveError}</AlertBanner>
+            )}
+
+            {onSignOut && (
+              <div className="space-y-1">
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#DDB5B0] bg-[#F7EAE8] px-4 py-2 text-sm font-semibold text-[#93372E] hover:bg-[#EEDAD7]"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Log out
+                </button>
+                <p className="text-xs text-[#4B5563]">
+                  Your local routine and lifestyle data remain saved on this
+                  device.
+                </p>
+              </div>
+            )}
+          </>
+        )}
+      </section>
 
       {/* Products & Routine Steps (consolidated) */}
       <RoutineCustomizer
@@ -230,6 +355,269 @@ export function SettingsPage({
           handleScheduleChange({ customProducts })
         }
       />
+
+      {/* Appearance (Light / Night / System) */}
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-3 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+        <div>
+          <h2 className="text-lg font-semibold text-[#111827]">Appearance</h2>
+          <p className="mt-0.5 text-sm text-[#4B5563]">
+            Switch between Light mode, Night mode, or follow your device.
+          </p>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            [
+              { value: 'light', label: 'Light', icon: Sun },
+              { value: 'dark', label: 'Night', icon: Moon },
+              { value: 'system', label: 'System', icon: Monitor },
+            ] as { value: AppThemeMode; label: string; icon: typeof Sun }[]
+          ).map(({ value, label, icon: Icon }) => {
+            const active = (settings.theme ?? 'light') === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  onUpdateSettings({
+                    ...settings,
+                    theme: value,
+                  })
+                }
+                className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                  active
+                    ? 'border-[#263D5A] bg-[#263D5A] text-white'
+                    : 'border-[#D1D5DB] bg-[#F1F3F5] text-[#111827] hover:bg-[#EBF1F6]'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Notifications & Water Goal */}
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold text-[#111827]">
+              Reminders &amp; Hydration Goal
+            </h2>
+            <p className="mt-0.5 text-sm text-[#4B5563]">
+              Schedule routine and water intake notifications.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              const ok = await sendTestNotification();
+              setNotifNotice(
+                ok
+                  ? 'Test notification sent!'
+                  : 'Notification permission was denied.'
+              );
+              window.setTimeout(() => setNotifNotice(null), 3000);
+            }}
+            className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-2.5 py-1 text-xs font-semibold text-[#111827] hover:bg-[#EBF1F6]"
+          >
+            <Bell className="h-3.5 w-3.5" />
+            Test
+          </button>
+        </div>
+
+        {notifNotice && <AlertBanner variant="info">{notifNotice}</AlertBanner>}
+
+        {/* Water Goal */}
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-[#4B5563]">
+            Daily water goal (ml)
+          </span>
+          <input
+            type="number"
+            min={500}
+            max={10000}
+            step={250}
+            value={settings.waterGoalMl ?? DEFAULT_WATER_GOAL_ML}
+            onChange={(e) => {
+              const val = Number(e.target.value);
+              if (Number.isFinite(val) && val >= 250 && val <= 10000) {
+                onUpdateSettings({ ...settings, waterGoalMl: val });
+              }
+            }}
+            className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-sm text-[#111827]"
+          />
+        </label>
+
+        {/* Morning & Night Routine Reminders */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-[#D1D5DB] bg-[#F7F8FA] p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-[#111827]">
+                Morning reminder
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={notificationSettings.morningReminderEnabled}
+                onClick={() =>
+                  updateNotifications({
+                    morningReminderEnabled:
+                      !notificationSettings.morningReminderEnabled,
+                  })
+                }
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  notificationSettings.morningReminderEnabled
+                    ? 'bg-[#263D5A] text-white'
+                    : 'border border-[#D1D5DB] bg-white text-[#4B5563]'
+                }`}
+              >
+                {notificationSettings.morningReminderEnabled ? 'On' : 'Off'}
+              </button>
+            </div>
+            <input
+              type="time"
+              value={minutesToTimeInputValue(
+                notificationSettings.morningReminderMinutes
+              )}
+              onChange={(e) =>
+                updateNotifications({
+                  morningReminderMinutes: timeInputValueToMinutes(
+                    e.target.value
+                  ),
+                })
+              }
+              className="w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm text-[#111827]"
+            />
+          </div>
+
+          <div className="rounded-xl border border-[#D1D5DB] bg-[#F7F8FA] p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-[#111827]">
+                Night reminder
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={notificationSettings.nightReminderEnabled}
+                onClick={() =>
+                  updateNotifications({
+                    nightReminderEnabled:
+                      !notificationSettings.nightReminderEnabled,
+                  })
+                }
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  notificationSettings.nightReminderEnabled
+                    ? 'bg-[#263D5A] text-white'
+                    : 'border border-[#D1D5DB] bg-white text-[#4B5563]'
+                }`}
+              >
+                {notificationSettings.nightReminderEnabled ? 'On' : 'Off'}
+              </button>
+            </div>
+            <input
+              type="time"
+              value={minutesToTimeInputValue(
+                notificationSettings.nightReminderMinutes
+              )}
+              onChange={(e) =>
+                updateNotifications({
+                  nightReminderMinutes: timeInputValueToMinutes(e.target.value),
+                })
+              }
+              className="w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm text-[#111827]"
+            />
+          </div>
+        </div>
+
+        {/* Water Intake Reminders */}
+        <div className="rounded-xl border border-[#D1D5DB] bg-[#F7F8FA] p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-sm font-semibold text-[#111827]">
+                Water intake reminders
+              </p>
+              <p className="text-xs text-[#4B5563]">
+                Periodic reminders during active hours.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={notificationSettings.waterReminderEnabled}
+              onClick={() =>
+                updateNotifications({
+                  waterReminderEnabled:
+                    !notificationSettings.waterReminderEnabled,
+                })
+              }
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                notificationSettings.waterReminderEnabled
+                  ? 'bg-[#263D5A] text-white'
+                  : 'border border-[#D1D5DB] bg-white text-[#4B5563]'
+              }`}
+            >
+              {notificationSettings.waterReminderEnabled ? 'On' : 'Off'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-[#4B5563]">
+                Every
+              </span>
+              <select
+                value={notificationSettings.waterIntervalHours}
+                onChange={(e) =>
+                  updateNotifications({
+                    waterIntervalHours: Number(e.target.value),
+                  })
+                }
+                className="w-full rounded-xl border border-[#D1D5DB] bg-white px-2 py-1.5 text-xs text-[#111827]"
+              >
+                {[1, 2, 3, 4].map((h) => (
+                  <option key={h} value={h}>
+                    {h} {h === 1 ? 'hr' : 'hrs'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-[#4B5563]">
+                From
+              </span>
+              <input
+                type="time"
+                value={minutesToTimeInputValue(
+                  notificationSettings.waterStartMinutes
+                )}
+                onChange={(e) =>
+                  updateNotifications({
+                    waterStartMinutes: timeInputValueToMinutes(e.target.value),
+                  })
+                }
+                className="w-full rounded-xl border border-[#D1D5DB] bg-white px-2 py-1.5 text-xs text-[#111827]"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-[#4B5563]">To</span>
+              <input
+                type="time"
+                value={minutesToTimeInputValue(
+                  notificationSettings.waterEndMinutes
+                )}
+                onChange={(e) =>
+                  updateNotifications({
+                    waterEndMinutes: timeInputValueToMinutes(e.target.value),
+                  })
+                }
+                className="w-full rounded-xl border border-[#D1D5DB] bg-white px-2 py-1.5 text-xs text-[#111827]"
+              />
+            </label>
+          </div>
+        </div>
+      </section>
 
       {/* Time Preferences */}
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
@@ -350,7 +738,7 @@ export function SettingsPage({
             className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-[#EBF1F6]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Initial (3 &amp; 2)
+            Defaults
           </button>
         </div>
 
@@ -379,7 +767,7 @@ export function SettingsPage({
           <p className="text-xs text-[#4B5563]">
             {settings.scheduleConfig.startDateKey
               ? `Treatment days are spaced starting from ${settings.scheduleConfig.startDateKey}.`
-              : 'Using standard Monday–Sunday week (Mon/Wed/Fri Aziderm, Mon/Thu Tretin).'}
+              : 'Set treatment days per week below, or customize steps above.'}
           </p>
         </div>
 
@@ -401,7 +789,6 @@ export function SettingsPage({
               {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
                 <option key={n} value={n}>
                   {n} {n === 1 ? 'day' : 'days'} / week
-                  {n === 3 ? ' (Initial)' : ''}
                 </option>
               ))}
             </select>
@@ -423,21 +810,11 @@ export function SettingsPage({
               {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
                 <option key={n} value={n}>
                   {n} {n === 1 ? 'day' : 'days'} / week
-                  {n === 2 ? ' (Initial)' : ''}
                 </option>
               ))}
             </select>
           </label>
         </div>
-
-        {isFrequencyIncreased && (
-          <AlertBanner variant="warning" title="Warning">
-            Dermatologist approval required: You have increased treatment
-            frequency above the initial schedule (Aziderm 3 days/week, Tretin 2
-            days/week). Do not increase frequency without your
-            dermatologist&apos;s approval.
-          </AlertBanner>
-        )}
 
         <div className="overflow-hidden rounded-2xl border border-[#D1D5DB]">
           <table className="w-full text-left text-sm">
@@ -513,6 +890,7 @@ export function SettingsPage({
         <div className="grid grid-cols-2 gap-2">
           {(
             [
+              { key: 'water', label: 'Water Intake' },
               { key: 'sleep', label: 'Sleep' },
               { key: 'wellbeing', label: 'Mood / Wellbeing' },
               { key: 'exercise', label: 'Exercise' },
@@ -560,323 +938,6 @@ export function SettingsPage({
               </button>
             );
           })}
-        </div>
-      </section>
-
-      {/* Treatment Application Guides & Important Instructions */}
-      {activeGuideIds.length > 0 && (
-      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
-        <div>
-          <h2 className="text-lg font-semibold text-[#111827]">
-            Treatment Application Guides
-          </h2>
-          <p className="mt-1 text-sm leading-relaxed text-[#4B5563]">
-            {APPLICATION_GUIDANCE_DISCLAIMER}
-          </p>
-        </div>
-
-        <div className="space-y-2.5">
-          {activeGuideIds.map((id) => {
-            const guide = TREATMENT_GUIDES[id];
-            const isOpen = expandedGuide === id;
-            return (
-              <div
-                key={id}
-                className="rounded-2xl border border-[#D1D5DB] bg-[#F1F3F5]"
-              >
-                <button
-                  type="button"
-                  onClick={() => setExpandedGuide(isOpen ? null : id)}
-                  aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-                >
-                  <div>
-                    <p className="text-[15px] font-semibold text-[#111827]">
-                      {guide.name}{' '}
-                      <span className="font-medium text-[#263D5A]">
-                        · {guide.amountSummary}
-                      </span>
-                    </p>
-                    <p className="text-xs text-[#4B5563]">
-                      {guide.sessionLabel}
-                    </p>
-                  </div>
-                  {isOpen ? (
-                    <ChevronUp className="h-4 w-4 shrink-0 text-[#4B5563]" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 shrink-0 text-[#4B5563]" />
-                  )}
-                </button>
-
-                {isOpen && (
-                  <div className="space-y-3 border-t border-[#D1D5DB] bg-white px-4 py-3 text-sm text-[#111827]">
-                    <div>
-                      <p className="font-semibold text-[#263D5A]">Purpose</p>
-                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#4B5563]">
-                        {guide.purpose.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div>
-                      <p className="font-semibold text-[#263D5A]">How much</p>
-                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#4B5563]">
-                        {guide.howMuch.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    <div>
-                      <p className="font-semibold text-[#263D5A]">
-                        Where to apply
-                      </p>
-                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#4B5563]">
-                        {guide.whereToApply.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    {guide.avoidAreas && (
-                      <div>
-                        <p className="font-semibold text-[#93372E]">
-                          Avoid these areas
-                        </p>
-                        <ul className="mt-1 list-disc space-y-1 pl-4 text-[#111827]">
-                          {guide.avoidAreas.map((item) => (
-                            <li key={item}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    <div>
-                      <p className="font-semibold text-[#263D5A]">
-                        Application steps
-                      </p>
-                      <ol className="mt-1 list-decimal space-y-1 pl-4 text-[#4B5563]">
-                        {guide.applicationSteps.map((step) => (
-                          <li key={step}>{step}</li>
-                        ))}
-                      </ol>
-                    </div>
-
-                    {guide.extraTip && (
-                      <AlertBanner variant="info" title="Tip">
-                        {guide.extraTip}
-                      </AlertBanner>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        <AlertBanner variant="warning" title="Warning">
-          <span className="font-semibold block mb-1">
-            Important instructions
-          </span>
-          <ul className="list-disc space-y-1 pl-4 text-sm leading-relaxed">
-            {IMPORTANT_TREATMENT_INSTRUCTIONS.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </AlertBanner>
-      </section>
-      )}
-
-      {/* Account & Sync (Android) */}
-      {authUser && (
-        <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-3 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
-          <h2 className="text-lg font-semibold text-[#111827]">
-            Account &amp; Sync
-          </h2>
-          <p className="text-sm text-[#4B5563]">
-            Signed in as{' '}
-            <span className="font-semibold text-[#111827]">
-              {authUser.email}
-            </span>
-            . Routines, lifestyle, and settings sync to your account.
-          </p>
-
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D1D5DB] bg-[#F7F8FA] px-3.5 py-2.5 text-xs">
-            <div>
-              <p className="font-semibold text-[#111827]">
-                Google Drive Photo Storage
-              </p>
-              <p className="text-[#4B5563]">
-                {driveConnected
-                  ? 'Connected — Skin Progress photos save to your Google Drive.'
-                  : 'Attach Gmail to save Skin Progress photos privately in Drive.'}
-              </p>
-            </div>
-            {!driveConnected && (
-              <button
-                type="button"
-                disabled={attachingDrive}
-                onClick={handleAttachDrive}
-                className="shrink-0 rounded-lg bg-[#263D5A] px-2.5 py-1.5 font-semibold text-white hover:bg-[#1E3149] disabled:opacity-60"
-              >
-                {attachingDrive ? 'Linking...' : 'Attach Gmail'}
-              </button>
-            )}
-          </div>
-
-          {driveError && <AlertBanner variant="danger">{driveError}</AlertBanner>}
-
-          {onSignOut && (
-            <div className="pt-1 space-y-1.5">
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#D1D5DB] bg-white px-4 py-2 text-sm font-semibold text-[#111827] hover:bg-[#F1F3F5]"
-              >
-                <LogOut className="h-4 w-4" />
-                Sign out
-              </button>
-              <p className="text-xs text-[#4B5563]">
-                Your local routine and lifestyle data remain saved on this
-                device.
-              </p>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Data Management */}
-      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 space-y-3 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
-        <h2 className="text-lg font-semibold text-[#111827]">
-          Personal Data
-        </h2>
-        <p className="text-sm text-[#4B5563]">
-          All tracking data is stored locally on this device.
-        </p>
-
-        <div className="flex flex-col gap-2.5 pt-1">
-          <button
-            type="button"
-            onClick={handleExport}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-4 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#EBF1F6]"
-          >
-            <Download className="h-4 w-4" />
-            Export routine history (JSON)
-          </button>
-
-          {exportMessage && (
-            <AlertBanner variant="success">{exportMessage}</AlertBanner>
-          )}
-
-          {!confirmLifestyleReset ? (
-            <button
-              type="button"
-              onClick={() => setConfirmLifestyleReset(true)}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#D1D5DB] bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#F1F3F5]"
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete lifestyle data only
-            </button>
-          ) : (
-            <div className="rounded-2xl border border-[#DDB5B0] bg-[#F7EAE8] p-3.5 space-y-2.5">
-              <p className="text-sm font-medium text-[#93372E]">
-                This will permanently delete all saved daily and weekly
-                lifestyle entries. Your skincare history will remain intact.
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onResetLifestyleData();
-                    setConfirmLifestyleReset(false);
-                  }}
-                  className="min-h-[40px] flex-1 rounded-xl bg-[#93372E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#782B24]"
-                >
-                  Confirm delete
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmLifestyleReset(false)}
-                  className="min-h-[40px] flex-1 rounded-xl border border-[#D1D5DB] bg-white px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-[#F1F3F5]"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
-
-          {!confirmSkinReset ? (
-            <button
-              type="button"
-              onClick={() => setConfirmSkinReset(true)}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#D1D5DB] bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] hover:bg-[#F1F3F5]"
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete skin progress data only
-            </button>
-          ) : (
-            <div className="rounded-2xl border border-[#DDB5B0] bg-[#F7EAE8] p-3.5 space-y-2.5">
-              <p className="text-sm font-medium text-[#93372E]">
-                This will permanently delete all saved skin progress entries and
-                local photos. Your skincare and lifestyle history will remain
-                intact.
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onResetSkinProgressData();
-                    setConfirmSkinReset(false);
-                  }}
-                  className="min-h-[40px] flex-1 rounded-xl bg-[#93372E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#782B24]"
-                >
-                  Confirm delete
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmSkinReset(false)}
-                  className="min-h-[40px] flex-1 rounded-xl border border-[#D1D5DB] bg-white px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-[#F1F3F5]"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
-
-          {!confirmReset ? (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#DDB5B0] bg-[#F7EAE8] px-4 py-2.5 text-sm font-semibold text-[#93372E] hover:bg-[#EEDAD7]"
-            >
-              <Trash2 className="h-4 w-4" />
-              Reset local data
-            </button>
-          ) : (
-            <div className="rounded-2xl border border-[#DDB5B0] bg-[#F7EAE8] p-3.5 space-y-2.5">
-              <p className="text-sm font-medium text-[#93372E]">
-                This will permanently clear all your saved routine history and
-                settings on this device.
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleConfirmReset}
-                  className="min-h-[40px] flex-1 rounded-xl bg-[#93372E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#782B24]"
-                >
-                  Confirm reset
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(false)}
-                  className="min-h-[40px] flex-1 rounded-xl border border-[#D1D5DB] bg-white px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-[#F1F3F5]"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </section>
 

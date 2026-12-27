@@ -8,22 +8,25 @@ import { useCurrentTime } from './hooks/useCurrentRoutine';
 import { useLifestyle } from './hooks/useLifestyle';
 import { useRoutineProgress } from './hooks/useRoutineProgress';
 import { useSkinProgress } from './hooks/useSkinProgress';
+import { useTheme } from './hooks/useTheme';
 import { HistoryPage } from './pages/History/HistoryPage';
 import { LifestylePage } from './pages/Lifestyle/LifestylePage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
 import { TodayPage } from './pages/Today/TodayPage';
 import { signOutUser, subscribeAuthState } from './services/authService';
-import { isNativeAndroid } from './services/firebaseClient';
+import { shouldRequireAuth } from './services/firebaseClient';
 import {
   mergeWithFirestore,
   syncUserProfile,
 } from './services/firestoreSyncService';
 import { computePersonalInsights } from './services/insightsService';
+import { syncScheduledNotifications } from './services/notificationService';
 
 export function App() {
-  const nativeAndroid = isNativeAndroid();
+  const nativeAndroid = shouldRequireAuth();
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(nativeAndroid);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const syncedUidRef = useRef<string | null>(null);
 
   const activeUid =
@@ -45,8 +48,6 @@ export function App() {
     updateSettings,
     replaceAllRecords,
     replaceAllSettings,
-    resetAllData,
-    exportData,
   } = useRoutineProgress(now, activeUid);
 
   const {
@@ -56,7 +57,6 @@ export function App() {
     saveDaily,
     removeDaily,
     replaceAllDailyEntries,
-    clearAllLifestyle,
   } = useLifestyle(now, activeUid);
 
   const {
@@ -65,8 +65,15 @@ export function App() {
     saveEntry: saveSkinEntry,
     deleteEntry: deleteSkinEntry,
     replaceAllEntries: replaceAllSkinEntries,
-    clearAllSkinProgress,
   } = useSkinProgress(activeUid);
+
+  useTheme(settings.theme ?? 'light');
+
+  useEffect(() => {
+    if (settings.notifications) {
+      void syncScheduledNotifications(settings.notifications).catch(() => {});
+    }
+  }, [settings.notifications]);
 
   useEffect(() => {
     if (!nativeAndroid) return;
@@ -99,6 +106,7 @@ export function App() {
         replaceAllRecords(merged.records);
         replaceAllDailyEntries(merged.dailyLifestyle);
         replaceAllSkinEntries(merged.skinEntries);
+        setLastSyncedAt(new Date().toISOString());
       } catch {
         // Offline or network unavailable — local cache continues working seamlessly
       }
@@ -151,11 +159,19 @@ export function App() {
     return (
       <OnboardingView
         initialPreferences={settings.trackingPreferences}
-        onComplete={(trackingPreferences, openCustomizeSettings) => {
+        initialTheme={settings.theme}
+        onThemePreview={(theme) =>
+          updateSettings({
+            ...settings,
+            theme,
+          })
+        }
+        onComplete={(trackingPreferences, theme, openCustomizeSettings) => {
           updateSettings({
             ...settings,
             hasCompletedOnboarding: true,
             trackingPreferences,
+            theme,
           });
           if (openCustomizeSettings) {
             setActiveTab('settings');
@@ -216,19 +232,39 @@ export function App() {
             todayKey={todayKey}
             settings={settings}
             authUser={nativeAndroid ? authUser : null}
+            lastSyncedAt={lastSyncedAt}
+            onSyncNow={
+              nativeAndroid && authUser?.emailVerified
+                ? async () => {
+                    await syncUserProfile(
+                      authUser.uid,
+                      authUser.email,
+                      authUser.displayName
+                    );
+                    const merged = await mergeWithFirestore(authUser.uid, {
+                      settings,
+                      records,
+                      dailyLifestyle: dailyEntries,
+                      skinEntries,
+                    });
+                    if (merged.settings) replaceAllSettings(merged.settings);
+                    replaceAllRecords(merged.records);
+                    replaceAllDailyEntries(merged.dailyLifestyle);
+                    replaceAllSkinEntries(merged.skinEntries);
+                    setLastSyncedAt(new Date().toISOString());
+                  }
+                : undefined
+            }
             onSignOut={
               nativeAndroid
                 ? () => {
                     syncedUidRef.current = null;
+                    setLastSyncedAt(null);
                     void signOutUser();
                   }
                 : undefined
             }
             onUpdateSettings={updateSettings}
-            onExportData={exportData}
-            onResetAllData={resetAllData}
-            onResetLifestyleData={clearAllLifestyle}
-            onResetSkinProgressData={clearAllSkinProgress}
           />
         )}
       </main>

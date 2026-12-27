@@ -72,6 +72,26 @@ export function validateDaysPerWeekInput(raw: string): {
   return { valid: true, value: num };
 }
 
+export function validateWaterMlInput(raw: string): {
+  valid: boolean;
+  value: number | null;
+  error?: string;
+} {
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return { valid: true, value: null };
+  }
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || !Number.isInteger(num) || num < 0 || num > 10000) {
+    return {
+      valid: false,
+      value: null,
+      error: 'Enter milliliters between 0 and 10000, or leave blank.',
+    };
+  }
+  return { valid: true, value: num };
+}
+
 export function upsertDailyEntry(
   entries: Record<string, DailyLifestyleEntry>,
   dateKey: string,
@@ -87,6 +107,7 @@ export function upsertDailyEntry(
     wellbeingRating: patch.wellbeingRating,
     alcoholConsumed: patch.alcoholConsumed ?? null,
     exercised: patch.exercised ?? null,
+    waterMl: patch.waterMl ?? null,
     skipped: patch.skipped ?? false,
     createdAt: existing?.createdAt ?? nowIso,
     updatedAt: nowIso,
@@ -303,6 +324,10 @@ export function computeLifestyleDashboard(
     currentWeeklyEntry?.wellbeingRating ??
     null;
 
+  const currentWeekWaterValues = currentWeekKeys
+    .map((k) => dailyEntries[k]?.waterMl)
+    .filter((v): v is number => typeof v === 'number');
+
   // Masturbation history (sorted newest first)
   const masturbationHistory = Object.values(dailyEntries)
     .filter(
@@ -329,6 +354,8 @@ export function computeLifestyleDashboard(
     weeklyExerciseDays,
     weeklyWellbeing,
     todayWellbeing: todayEntry?.wellbeingRating ?? null,
+    todayWaterMl: todayEntry?.waterMl ?? null,
+    weeklyWaterAverageMl: average(currentWeekWaterValues),
     masturbationHistory,
   };
 }

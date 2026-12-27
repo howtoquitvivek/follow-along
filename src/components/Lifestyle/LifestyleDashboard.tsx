@@ -60,6 +60,29 @@ export function LifestyleDashboard({
         </section>
       )}
 
+      {/* Water Intake */}
+      {prefs.water && (
+      <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">
+        <h2 className="text-lg font-semibold text-[#111827]">Water Intake</h2>
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
+            <p className="tabular-nums text-lg font-semibold text-[#111827]">
+              {stats.todayWaterMl !== null ? `${stats.todayWaterMl} ml` : '—'}
+            </p>
+            <p className="text-xs font-medium text-[#4B5563]">Today</p>
+          </div>
+          <div className="rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] p-3">
+            <p className="tabular-nums text-lg font-semibold text-[#111827]">
+              {stats.weeklyWaterAverageMl !== null
+                ? `${stats.weeklyWaterAverageMl} ml`
+                : '—'}
+            </p>
+            <p className="text-xs font-medium text-[#4B5563]">Week avg</p>
+          </div>
+        </div>
+      </section>
+      )}
+
       {/* Smoking */}
       {prefs.smoking && (
       <section className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]">

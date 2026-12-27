@@ -6,9 +6,13 @@ import type {
   TimeWindowConfig,
   Weekday,
 } from '../types/routine';
-import type { LifestyleTrackingPreferences } from '../types/tracking';
+import type {
+  LifestyleTrackingPreferences,
+  NotificationSettings,
+} from '../types/tracking';
 
 export const DEFAULT_TRACKING_PREFERENCES: LifestyleTrackingPreferences = {
+  water: true,
   smoking: true,
   alcohol: true,
   exercise: true,
@@ -17,39 +21,49 @@ export const DEFAULT_TRACKING_PREFERENCES: LifestyleTrackingPreferences = {
   masturbation: true,
 };
 
+export const DEFAULT_WATER_GOAL_ML = 2500;
+
+export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
+  morningReminderEnabled: false,
+  morningReminderMinutes: 8 * 60, // 8:00 AM
+  nightReminderEnabled: false,
+  nightReminderMinutes: 21 * 60 + 30, // 9:30 PM
+  waterReminderEnabled: false,
+  waterIntervalHours: 2,
+  waterStartMinutes: 9 * 60, // 9:00 AM
+  waterEndMinutes: 21 * 60, // 9:00 PM
+};
+
 export const DEFAULT_TIME_WINDOWS: TimeWindowConfig = {
-  morningStartMinutes: 5 * 60,       // 5:00 AM
-  morningEndMinutes: 13 * 60,        // 1:00 PM
-  nightStartMinutes: 18 * 60,        // 6:00 PM
-  nightEndMinutes: 1 * 60,           // 1:00 AM (next day)
+  morningStartMinutes: 5 * 60, // 5:00 AM
+  morningEndMinutes: 13 * 60, // 1:00 PM
+  nightStartMinutes: 18 * 60, // 6:00 PM
+  nightEndMinutes: 1 * 60, // 1:00 AM (next day)
 };
 
 export const DEFAULT_SCHEDULE_CONFIG: ScheduleConfig = {
   startDateKey: '',
-  azidermDaysPerWeek: 3,
-  tretinDaysPerWeek: 2,
+  azidermDaysPerWeek: 0,
+  tretinDaysPerWeek: 0,
 };
 
 const MORNING_CLEANSE: RoutineStepDefinition = {
   id: 'am-cleanse',
   stepNumber: 1,
   title: 'Cleanse',
-  productId: 'joy-face-wash',
-  productName: 'Joy Skin Fruits Face Wash',
+  productId: 'cleanser',
+  productName: 'Gentle Cleanser',
   instruction: 'Wash your face gently with lukewarm water and pat dry.',
   category: 'cleanser',
 };
 
-const MORNING_AZIDERM: RoutineStepDefinition = {
-  id: 'am-aziderm',
+const MORNING_TREATMENT: RoutineStepDefinition = {
+  id: 'am-treatment',
   stepNumber: 2,
   title: 'Apply Treatment',
-  productId: 'aziderm-10',
-  productName: 'Aziderm 10% Gel (Azelaic Acid)',
-  instruction:
-    'Apply a thin film (~pea-sized for entire face, or a smaller amount on dark spots) and let it settle and dry.',
-  safetyNote:
-    'Use only on scheduled mornings. Avoid lips, mouth corners, nostrils, and irritated creases.',
+  productId: 'am-treatment',
+  productName: 'Morning Treatment',
+  instruction: 'Apply a thin layer as directed and let it settle.',
   category: 'treatment',
 };
 
@@ -57,8 +71,8 @@ const createMorningMoisturize = (stepNumber: number): RoutineStepDefinition => (
   id: 'am-moisturize',
   stepNumber,
   title: 'Moisturize',
-  productId: 'ponds-hydra-gel',
-  productName: "Pond's Hydra Miracle Gel",
+  productId: 'moisturizer',
+  productName: 'Daily Moisturizer',
   instruction: 'Apply evenly across your face and neck.',
   category: 'moisturizer',
 });
@@ -67,8 +81,8 @@ const createMorningSunscreen = (stepNumber: number): RoutineStepDefinition => ({
   id: 'am-sunscreen',
   stepNumber,
   title: 'Sunscreen',
-  productId: 'derma-co-spf50',
-  productName: 'The Derma Co SPF 50',
+  productId: 'sunscreen',
+  productName: 'Sunscreen SPF 50',
   instruction: 'Apply generously as your final morning step.',
   category: 'sunscreen',
 });
@@ -79,9 +93,9 @@ const MORNING_BASIC_STEPS: RoutineStepDefinition[] = [
   createMorningSunscreen(3),
 ];
 
-const MORNING_AZIDERM_STEPS: RoutineStepDefinition[] = [
+const MORNING_TREATMENT_STEPS: RoutineStepDefinition[] = [
   MORNING_CLEANSE,
-  MORNING_AZIDERM,
+  MORNING_TREATMENT,
   createMorningMoisturize(3),
   createMorningSunscreen(4),
 ];
@@ -90,33 +104,19 @@ const NIGHT_CLEANSE: RoutineStepDefinition = {
   id: 'pm-cleanse',
   stepNumber: 1,
   title: 'Cleanse',
-  productId: 'joy-face-wash',
-  productName: 'Joy Skin Fruits Face Wash',
+  productId: 'cleanser',
+  productName: 'Gentle Cleanser',
   instruction: 'Wash your face gently and rinse thoroughly with water.',
   category: 'cleanser',
 };
 
-const NIGHT_DRY_WAIT: RoutineStepDefinition = {
-  id: 'pm-dry-wait',
+const NIGHT_TREATMENT: RoutineStepDefinition = {
+  id: 'pm-treatment',
   stepNumber: 2,
-  title: 'Let Skin Dry Completely',
-  productName: 'Wait 20–30 minutes',
-  instruction:
-    'Pat dry gently with a clean towel and wait 20–30 minutes until your skin is completely dry.',
-  safetyNote: 'Applying tretinoin to damp skin can increase irritation.',
-  category: 'prep',
-};
-
-const NIGHT_TRETIN: RoutineStepDefinition = {
-  id: 'pm-tretin',
-  stepNumber: 3,
   title: 'Apply Treatment',
-  productId: 'tretin-0025',
-  productName: 'Tretin 0.025% (Tretinoin)',
-  instruction:
-    'Apply one pea-sized amount for the entire face (five areas: forehead, cheeks, chin, and nose only if prescribed), then wash your hands.',
-  safetyNote:
-    'Avoid eyelids, under-eyes, eye/mouth corners, lips, nostrils, and broken or irritated skin.',
+  productId: 'pm-treatment',
+  productName: 'Night Treatment',
+  instruction: 'Apply as directed to clean, dry skin.',
   category: 'treatment',
 };
 
@@ -124,8 +124,8 @@ const createNightMoisturize = (stepNumber: number): RoutineStepDefinition => ({
   id: 'pm-moisturize',
   stepNumber,
   title: 'Moisturize',
-  productId: 'ponds-hydra-gel',
-  productName: "Pond's Hydra Miracle Gel",
+  productId: 'moisturizer',
+  productName: 'Daily Moisturizer',
   instruction: 'Apply gently to keep your skin hydrated overnight.',
   category: 'moisturizer',
 });
@@ -135,56 +135,27 @@ const NIGHT_BASIC_STEPS: RoutineStepDefinition[] = [
   createNightMoisturize(2),
 ];
 
-const NIGHT_TRETIN_STEPS: RoutineStepDefinition[] = [
+const NIGHT_TREATMENT_STEPS: RoutineStepDefinition[] = [
   NIGHT_CLEANSE,
-  NIGHT_DRY_WAIT,
-  NIGHT_TRETIN,
-  createNightMoisturize(4),
+  NIGHT_TREATMENT,
+  createNightMoisturize(3),
 ];
 
+const BASIC_DAY: DailySchedule = {
+  morningLabel: 'Basic routine',
+  nightLabel: 'Basic routine',
+  morning: MORNING_BASIC_STEPS,
+  night: NIGHT_BASIC_STEPS,
+};
+
 export const WEEKLY_SCHEDULE: Record<Weekday, DailySchedule> = {
-  monday: {
-    morningLabel: 'Aziderm 10% Gel',
-    nightLabel: 'Tretin 0.025%',
-    morning: MORNING_AZIDERM_STEPS,
-    night: NIGHT_TRETIN_STEPS,
-  },
-  tuesday: {
-    morningLabel: 'Basic routine',
-    nightLabel: 'Basic routine',
-    morning: MORNING_BASIC_STEPS,
-    night: NIGHT_BASIC_STEPS,
-  },
-  wednesday: {
-    morningLabel: 'Aziderm 10% Gel',
-    nightLabel: 'Basic routine',
-    morning: MORNING_AZIDERM_STEPS,
-    night: NIGHT_BASIC_STEPS,
-  },
-  thursday: {
-    morningLabel: 'Basic routine',
-    nightLabel: 'Tretin 0.025%',
-    morning: MORNING_BASIC_STEPS,
-    night: NIGHT_TRETIN_STEPS,
-  },
-  friday: {
-    morningLabel: 'Aziderm 10% Gel',
-    nightLabel: 'Basic routine',
-    morning: MORNING_AZIDERM_STEPS,
-    night: NIGHT_BASIC_STEPS,
-  },
-  saturday: {
-    morningLabel: 'Basic routine',
-    nightLabel: 'Basic routine',
-    morning: MORNING_BASIC_STEPS,
-    night: NIGHT_BASIC_STEPS,
-  },
-  sunday: {
-    morningLabel: 'Basic routine',
-    nightLabel: 'Basic routine',
-    morning: MORNING_BASIC_STEPS,
-    night: NIGHT_BASIC_STEPS,
-  },
+  monday: BASIC_DAY,
+  tuesday: BASIC_DAY,
+  wednesday: BASIC_DAY,
+  thursday: BASIC_DAY,
+  friday: BASIC_DAY,
+  saturday: BASIC_DAY,
+  sunday: BASIC_DAY,
 };
 
 export const WEEKDAY_ORDER: Weekday[] = [
@@ -208,7 +179,7 @@ export const WEEKDAY_LABELS: Record<Weekday, string> = {
 };
 
 export const MEDICAL_DISCLAIMER =
-  "This schedule reflects your dermatologist's instructions and is for personal routine tracking only. The app does not provide medical advice.";
+  'For personal routine and habit tracking only. This app does not provide medical advice.';
 
 const FREQUENCY_OFFSETS: Record<number, number[]> = {
   0: [],
@@ -226,7 +197,6 @@ function getAnchorWeekdayIndex(startDateKey: string): number {
   const [y, m, d] = startDateKey.split('-').map(Number);
   if (!y || !m || !d) return 0;
   const date = new Date(y, m - 1, d);
-  // Convert JS getDay() (Sun=0..Sat=6) to Mon=0..Sun=6
   return (date.getDay() + 6) % 7;
 }
 
@@ -250,10 +220,10 @@ export function getDefaultTemplateSteps(
     key === 'morningBasic'
       ? MORNING_BASIC_STEPS
       : key === 'morningTreatment'
-        ? MORNING_AZIDERM_STEPS
+        ? MORNING_TREATMENT_STEPS
         : key === 'nightBasic'
           ? NIGHT_BASIC_STEPS
-          : NIGHT_TRETIN_STEPS;
+          : NIGHT_TREATMENT_STEPS;
   return source.map((s) => ({ ...s }));
 }
 
@@ -270,11 +240,11 @@ export function generateWeeklySchedule(
   config: ScheduleConfig = DEFAULT_SCHEDULE_CONFIG
 ): Record<Weekday, DailySchedule> {
   const anchorIndex = getAnchorWeekdayIndex(config.startDateKey);
-  const azidermDays = pickWeekdaysForFrequency(
+  const amTreatmentDays = pickWeekdaysForFrequency(
     anchorIndex,
     config.azidermDaysPerWeek
   );
-  const tretinDays = pickWeekdaysForFrequency(
+  const pmTreatmentDays = pickWeekdaysForFrequency(
     anchorIndex,
     config.tretinDaysPerWeek
   );
@@ -284,32 +254,32 @@ export function generateWeeklySchedule(
     : MORNING_BASIC_STEPS;
   const morningTreatment = config.customTemplates?.morningTreatment
     ? normalizeSteps(config.customTemplates.morningTreatment)
-    : MORNING_AZIDERM_STEPS;
+    : MORNING_TREATMENT_STEPS;
   const nightBasic = config.customTemplates?.nightBasic
     ? normalizeSteps(config.customTemplates.nightBasic)
     : NIGHT_BASIC_STEPS;
   const nightTreatment = config.customTemplates?.nightTreatment
     ? normalizeSteps(config.customTemplates.nightTreatment)
-    : NIGHT_TRETIN_STEPS;
+    : NIGHT_TREATMENT_STEPS;
 
   const morningTreatmentLabel = config.customTemplates?.morningTreatment
     ? (morningTreatment.find((s) => s.category === 'treatment')?.productName ??
-        'Custom treatment')
-    : 'Aziderm 10% Gel';
+        'Morning treatment')
+    : 'Morning treatment';
   const nightTreatmentLabel = config.customTemplates?.nightTreatment
     ? (nightTreatment.find((s) => s.category === 'treatment')?.productName ??
-        'Custom treatment')
-    : 'Tretin 0.025%';
+        'Night treatment')
+    : 'Night treatment';
 
   const schedule = {} as Record<Weekday, DailySchedule>;
   for (const day of WEEKDAY_ORDER) {
-    const hasAziderm = azidermDays.has(day);
-    const hasTretin = tretinDays.has(day);
+    const hasAmTreatment = amTreatmentDays.has(day);
+    const hasPmTreatment = pmTreatmentDays.has(day);
     schedule[day] = {
-      morningLabel: hasAziderm ? morningTreatmentLabel : 'Basic routine',
-      nightLabel: hasTretin ? nightTreatmentLabel : 'Basic routine',
-      morning: hasAziderm ? morningTreatment : morningBasic,
-      night: hasTretin ? nightTreatment : nightBasic,
+      morningLabel: hasAmTreatment ? morningTreatmentLabel : 'Basic routine',
+      nightLabel: hasPmTreatment ? nightTreatmentLabel : 'Basic routine',
+      morning: hasAmTreatment ? morningTreatment : morningBasic,
+      night: hasPmTreatment ? nightTreatment : nightBasic,
     };
   }
   return schedule;

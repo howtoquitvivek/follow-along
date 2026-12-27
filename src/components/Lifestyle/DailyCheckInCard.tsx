@@ -4,6 +4,7 @@ import { DEFAULT_TRACKING_PREFERENCES } from '../../data/routineSchedule';
 import {
   validateCigarettesInput,
   validateSleepHoursInput,
+  validateWaterMlInput,
 } from '../../services/lifestyleService';
 import type {
   AlcoholChoice,
@@ -65,13 +66,14 @@ export function DailyCheckInCard({
   onDelete,
 }: DailyCheckInCardProps) {
   const prefs = trackingPreferences;
-  const [cigarettesStr, setCigarettesStr] = useState<string>(() =>
-    existingEntry
+  const [cigarettesDraft, setCigarettesDraft] = useState<string | null>(null);
+  const cigarettesStr =
+    cigarettesDraft ??
+    (existingEntry
       ? existingEntry.cigarettesCount !== null
         ? String(existingEntry.cigarettesCount)
         : ''
-      : '0'
-  );
+      : '0');
   const [masturbation, setMasturbation] = useState<MasturbationChoice | null>(
     () => existingEntry?.masturbation ?? null
   );
@@ -89,6 +91,14 @@ export function DailyCheckInCard({
   const [exercised, setExercised] = useState<boolean | null>(
     () => existingEntry?.exercised ?? null
   );
+  const [waterDraft, setWaterDraft] = useState<string | null>(null);
+  const waterStr =
+    waterDraft ??
+    (existingEntry &&
+    existingEntry.waterMl !== null &&
+    existingEntry.waterMl !== undefined
+      ? String(existingEntry.waterMl)
+      : '');
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -108,6 +118,13 @@ export function DailyCheckInCard({
       setError(sleepCheck.error ?? 'Invalid sleep hours.');
       return;
     }
+    const waterCheck = prefs.water
+      ? validateWaterMlInput(waterStr)
+      : { valid: true, value: null };
+    if (!waterCheck.valid) {
+      setError(waterCheck.error ?? 'Invalid water amount.');
+      return;
+    }
 
     setError(null);
     onSave(dateKey, {
@@ -117,8 +134,11 @@ export function DailyCheckInCard({
       wellbeingRating: prefs.wellbeing ? wellbeing : null,
       alcoholConsumed: prefs.alcohol ? alcohol : null,
       exercised: prefs.exercise ? exercised : null,
+      waterMl: prefs.water ? waterCheck.value : null,
       skipped: false,
     });
+    setCigarettesDraft(null);
+    setWaterDraft(null);
     setSavedNotice('Saved.');
     window.setTimeout(() => setSavedNotice(null), 2500);
   };
@@ -132,14 +152,16 @@ export function DailyCheckInCard({
       wellbeingRating: null,
       alcoholConsumed: null,
       exercised: null,
+      waterMl: null,
       skipped: true,
     });
-    setCigarettesStr('');
+    setCigarettesDraft('');
     setMasturbation(null);
     setSleepStr('');
     setWellbeing(null);
     setAlcohol(null);
     setExercised(null);
+    setWaterDraft('');
     setSavedNotice('Skipped.');
     window.setTimeout(() => setSavedNotice(null), 2500);
   };
@@ -182,7 +204,31 @@ export function DailyCheckInCard({
       )}
 
       <form onSubmit={handleSave} className="mt-4 space-y-4">
-        {/* A. Smoking */}
+        {/* A. Water */}
+        {prefs.water && (
+        <div className="space-y-1.5">
+          <label
+            htmlFor={`water-${dateKey}`}
+            className="block text-sm font-medium text-[#111827]"
+          >
+            Water intake (ml)
+          </label>
+          <input
+            id={`water-${dateKey}`}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={10000}
+            step={50}
+            placeholder="e.g. 2000 (or use quick widget above)"
+            value={waterStr}
+            onChange={(e) => setWaterDraft(e.target.value)}
+            className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
+          />
+        </div>
+        )}
+
+        {/* B. Smoking */}
         {prefs.smoking && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
@@ -195,7 +241,7 @@ export function DailyCheckInCard({
             {cigarettesStr !== '' && (
               <button
                 type="button"
-                onClick={() => setCigarettesStr('')}
+                onClick={() => setCigarettesDraft('')}
                 className="text-xs font-semibold text-[#263D5A] hover:underline"
               >
                 Clear
@@ -211,7 +257,7 @@ export function DailyCheckInCard({
             step={1}
             placeholder="Leave blank to skip"
             value={cigarettesStr}
-            onChange={(e) => setCigarettesStr(e.target.value)}
+            onChange={(e) => setCigarettesDraft(e.target.value)}
             className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
           />
         </div>

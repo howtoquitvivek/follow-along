@@ -24,6 +24,29 @@
   --color-info-bg: #EBF2F8;
 }
 
+html.dark {
+  --color-primary: #8EB2D6;
+  --color-secondary: #6C91B5;
+  --color-accent: #425B76;
+  --color-surface: #2B2520;
+  --color-muted: #1E2734;
+  --color-background: #0F141B;
+  --color-text-primary: #F3F4F6;
+  --color-text-secondary: #9CA3AF;
+  --color-border: #2C3748;
+  --color-white: #171E28;
+
+  --color-success-text: #7AC49A;
+  --color-success-bg: #15281F;
+  --color-warning-text: #E5B26B;
+  --color-warning-bg: #2B2214;
+  --color-error-text: #F08A80;
+  --color-error-bg: #2D1A19;
+  --color-info-text: #83B6EB;
+  --color-info-bg: #162433;
+  color-scheme: dark;
+}
+
 @layer base {
   html {
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -37,6 +60,7 @@
     color: var(--color-text-primary);
     margin: 0;
     padding: 0;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   input:focus,
@@ -46,7 +70,53 @@
     outline-offset: 1px;
     border-color: #263D5A;
   }
+
+  html.dark input:focus,
+  html.dark select:focus,
+  html.dark textarea:focus {
+    outline: 2px solid #8EB2D6;
+    border-color: #8EB2D6;
+  }
 }
+
+/* Night mode surface, text, and border mapping for cohesive dark UI */
+html.dark .bg-\[\#F7F8FA\] { background-color: #0F141B !important; }
+html.dark .bg-white { background-color: #171E28 !important; }
+html.dark .bg-\[\#F1F3F5\],
+html.dark .bg-\[\#F1F3F5\]\/70,
+html.dark .bg-\[\#F1F3F5\]\/60 { background-color: #1E2734 !important; }
+html.dark .bg-\[\#EBF2F8\],
+html.dark .bg-\[\#EBF2F8\]\/60,
+html.dark .bg-\[\#EBF1F6\] { background-color: #182636 !important; }
+html.dark .bg-\[\#EAF1ED\] { background-color: #15281F !important; }
+html.dark .bg-\[\#F7EFE2\] { background-color: #2B2214 !important; }
+html.dark .bg-\[\#F7EAE8\] { background-color: #2D1A19 !important; }
+
+html.dark .text-\[\#111827\] { color: #F3F4F6 !important; }
+html.dark .text-\[\#4B5563\],
+html.dark .text-\[\#6B7280\] { color: #9CA3AF !important; }
+html.dark .text-\[\#263D5A\] { color: #A9BED0 !important; }
+html.dark .text-\[\#587A9B\] { color: #8EB2D6 !important; }
+html.dark .text-\[\#2E5A44\] { color: #7AC49A !important; }
+html.dark .text-\[\#7A4E1D\] { color: #E5B26B !important; }
+html.dark .text-\[\#93372E\] { color: #F08A80 !important; }
+html.dark .text-\[\#275382\] { color: #83B6EB !important; }
+
+html.dark .border-\[\#D1D5DB\],
+html.dark .border-\[\#E5E7EB\] { border-color: #2C3748 !important; }
+html.dark .border-\[\#B5CBBF\] { border-color: #2B4C3B !important; }
+html.dark .border-\[\#D8C3A5\] { border-color: #5C4320 !important; }
+html.dark .border-\[\#DDB5B0\],
+html.dark .border-\[\#E2B4B0\] { border-color: #5C2B28 !important; }
+html.dark .border-\[\#B8CCE0\],
+html.dark .border-\[\#A9BED0\] { border-color: #364E68 !important; }
+
+html.dark .bg-\[\#D1D5DB\] { background-color: #2C3748 !important; }
+html.dark .divide-\[\#D1D5DB\] > :not(:last-child) { border-color: #2C3748 !important; }
+
+/* Keep white text on primary dark dusty-blue buttons/tabs */
+html.dark .bg-\[\#263D5A\] { background-color: #325178 !important; color: #FFFFFF !important; }
+html.dark .bg-\[\#263D5A\] * { color: #FFFFFF !important; }
 
 .font-display {
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;

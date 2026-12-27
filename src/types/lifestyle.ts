@@ -24,6 +24,7 @@ export interface DailyLifestyleEntry {
   wellbeingRating: WellbeingRating | null;
   alcoholConsumed?: AlcoholChoice | null;
   exercised?: boolean | null;
+  waterMl?: number | null;
   skipped?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -62,5 +63,7 @@ export interface LifestyleDashboardStats {
   weeklyExerciseDays: number | null;
   weeklyWellbeing: WellbeingRating | null;
   todayWellbeing: WellbeingRating | null;
+  todayWaterMl: number | null;
+  weeklyWaterAverageMl: number | null;
   masturbationHistory: { dateKey: string; value: MasturbationChoice }[];
 }

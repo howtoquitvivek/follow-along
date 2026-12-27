@@ -21,6 +21,14 @@ export function isNativeAndroid(): boolean {
   return Capacitor.isNativePlatform();
 }
 
+export function shouldRequireAuth(): boolean {
+  if (Capacitor.isNativePlatform()) return true;
+  if (import.meta.env.DEV && typeof window !== 'undefined') {
+    return new URLSearchParams(window.location.search).get('auth') === '1';
+  }
+  return false;
+}
+
 let cachedApp: FirebaseApp | null = null;
 let cachedAuth: Auth | null = null;
 let cachedDb: Firestore | null = null;

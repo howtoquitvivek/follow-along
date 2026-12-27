@@ -1,7 +1,9 @@
 import {
+  DEFAULT_NOTIFICATION_SETTINGS,
   DEFAULT_SCHEDULE_CONFIG,
   DEFAULT_TRACKING_PREFERENCES,
   DEFAULT_TIME_WINDOWS,
+  DEFAULT_WATER_GOAL_ML,
 } from '../data/routineSchedule';
 import type {
   AppSettings,
@@ -94,6 +96,9 @@ export class StorageService {
         scheduleConfig: { ...DEFAULT_SCHEDULE_CONFIG },
         hasCompletedOnboarding: hasExistingData,
         trackingPreferences: { ...DEFAULT_TRACKING_PREFERENCES },
+        theme: 'light',
+        waterGoalMl: DEFAULT_WATER_GOAL_ML,
+        notifications: { ...DEFAULT_NOTIFICATION_SETTINGS },
       };
     }
     try {
@@ -121,6 +126,12 @@ export class StorageService {
           ...DEFAULT_TRACKING_PREFERENCES,
           ...(parsed.trackingPreferences ?? {}),
         },
+        theme: parsed.theme ?? 'light',
+        waterGoalMl: parsed.waterGoalMl ?? DEFAULT_WATER_GOAL_ML,
+        notifications: {
+          ...DEFAULT_NOTIFICATION_SETTINGS,
+          ...(parsed.notifications ?? {}),
+        },
       };
     } catch {
       return {
@@ -128,6 +139,9 @@ export class StorageService {
         scheduleConfig: { ...DEFAULT_SCHEDULE_CONFIG },
         hasCompletedOnboarding: true,
         trackingPreferences: { ...DEFAULT_TRACKING_PREFERENCES },
+        theme: 'light',
+        waterGoalMl: DEFAULT_WATER_GOAL_ML,
+        notifications: { ...DEFAULT_NOTIFICATION_SETTINGS },
       };
     }
   }

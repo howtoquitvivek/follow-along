@@ -84,6 +84,8 @@ export function upsertDailyEntry(
     masturbation: patch.masturbation,
     sleepHours: patch.sleepHours,
     wellbeingRating: patch.wellbeingRating,
+    alcoholConsumed: patch.alcoholConsumed ?? null,
+    exercised: patch.exercised ?? null,
     skipped: patch.skipped ?? false,
     createdAt: existing?.createdAt ?? nowIso,
     updatedAt: nowIso,
@@ -207,9 +209,65 @@ export function computeLifestyleDashboard(
     hours: dailyEntries[dateKey]?.sleepHours ?? null,
   }));
 
-  // Weekly entry
+  // Derive sleep schedule consistency from current week's daily sleep entries
+  let derivedSleepConsistency: LifestyleDashboardStats['derivedSleepConsistency'] = {
+    label: 'Not enough data',
+    spreadHours: null,
+    loggedDays: currentWeekSleepValues.length,
+  };
+  if (currentWeekSleepValues.length >= 2) {
+    const spread =
+      Math.round(
+        (Math.max(...currentWeekSleepValues) -
+          Math.min(...currentWeekSleepValues)) *
+          10
+      ) / 10;
+    let label = 'Very inconsistent';
+    if (spread <= 0.5) label = 'Very consistent';
+    else if (spread <= 1.0) label = 'Consistent';
+    else if (spread <= 2.0) label = 'Moderate';
+    else if (spread <= 3.0) label = 'Inconsistent';
+    derivedSleepConsistency = {
+      label,
+      spreadHours: spread,
+      loggedDays: currentWeekSleepValues.length,
+    };
+  }
+
+  // Weekly entry (legacy fallback) + daily-derived alcohol & exercise totals
   const currentWeekStart = getWeekStartDateKey(now);
   const currentWeeklyEntry = weeklyEntries[currentWeekStart];
+
+  const dailyAlcoholValues = currentWeekKeys
+    .map((k) => dailyEntries[k]?.alcoholConsumed)
+    .filter((v): v is NonNullable<DailyLifestyleEntry['alcoholConsumed']> =>
+      Boolean(v)
+    );
+  const dailyDrinkingDays = dailyAlcoholValues.filter((v) => v === 'yes').length;
+  let weeklyAlcoholConsumed: LifestyleDashboardStats['weeklyAlcoholConsumed'] =
+    currentWeeklyEntry?.alcoholConsumed ?? null;
+  let weeklyDrinkingDays: number | null =
+    currentWeeklyEntry?.drinkingDays ?? null;
+  if (dailyAlcoholValues.length > 0) {
+    if (dailyDrinkingDays > 0) {
+      weeklyAlcoholConsumed = 'yes';
+      weeklyDrinkingDays = dailyDrinkingDays;
+    } else if (dailyAlcoholValues.some((v) => v === 'no')) {
+      weeklyAlcoholConsumed = 'no';
+      weeklyDrinkingDays = 0;
+    } else {
+      weeklyAlcoholConsumed = 'prefer_not_to_answer';
+      weeklyDrinkingDays = null;
+    }
+  }
+
+  const dailyExerciseValues = currentWeekKeys
+    .map((k) => dailyEntries[k]?.exercised)
+    .filter((v): v is boolean => typeof v === 'boolean');
+  const weeklyExerciseDays: number | null =
+    dailyExerciseValues.length > 0
+      ? dailyExerciseValues.filter(Boolean).length
+      : (currentWeeklyEntry?.exerciseDays ?? null);
 
   // Masturbation history (sorted newest first)
   const masturbationHistory = Object.values(dailyEntries)
@@ -230,10 +288,11 @@ export function computeLifestyleDashboard(
     averageSleepHours: average(allSleepValues),
     currentWeekSleepAverage: average(currentWeekSleepValues),
     previousWeekSleepAverage: average(previousWeekSleepValues),
+    derivedSleepConsistency,
     recentSleepDays,
-    weeklyAlcoholConsumed: currentWeeklyEntry?.alcoholConsumed ?? null,
-    weeklyDrinkingDays: currentWeeklyEntry?.drinkingDays ?? null,
-    weeklyExerciseDays: currentWeeklyEntry?.exerciseDays ?? null,
+    weeklyAlcoholConsumed,
+    weeklyDrinkingDays,
+    weeklyExerciseDays,
     weeklyWellbeing: currentWeeklyEntry?.wellbeingRating ?? null,
     todayWellbeing: todayEntry?.wellbeingRating ?? null,
     masturbationHistory,

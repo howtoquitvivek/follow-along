@@ -145,12 +145,17 @@ export function computePersonalInsights(
       ? round1(smokingWeeklyTotal / weekCigValues.length)
       : null;
 
-  // Exercise (current week)
+  // Exercise (current week: derived from daily check-ins, with legacy weekly fallback)
   const currentWeeklyEntry = weeklyLifestyle[currentWeekStart];
+  const dailyExerciseValues = weekKeys
+    .map((k) => dailyLifestyle[k]?.exercised)
+    .filter((v): v is boolean => typeof v === 'boolean');
   const daysThisWeek =
-    typeof currentWeeklyEntry?.exerciseDays === 'number'
-      ? currentWeeklyEntry.exerciseDays
-      : null;
+    dailyExerciseValues.length > 0
+      ? dailyExerciseValues.filter(Boolean).length
+      : typeof currentWeeklyEntry?.exerciseDays === 'number'
+        ? currentWeeklyEntry.exerciseDays
+        : null;
 
   // Skincare (current week through today, respecting effectiveStartDateKey)
   let completedDays = 0;

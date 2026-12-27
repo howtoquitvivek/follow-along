@@ -1,9 +1,6 @@
 import { useState } from 'react';
 import { SkipForward, Trash2 } from 'lucide-react';
-import { validateDaysPerWeekInput } from '../../services/lifestyleService';
 import type {
-  AlcoholChoice,
-  SleepConsistencyRating,
   WeeklyLifestyleEntry,
   WellbeingRating,
 } from '../../types/lifestyle';
@@ -23,23 +20,6 @@ interface WeeklyCheckInCardProps {
   onDelete: (weekStartDate: string) => void;
 }
 
-const ALCOHOL_OPTIONS: { value: AlcoholChoice; label: string }[] = [
-  { value: 'yes', label: 'Yes' },
-  { value: 'no', label: 'No' },
-  { value: 'prefer_not_to_answer', label: 'Prefer not to answer' },
-];
-
-const SLEEP_CONSISTENCY_OPTIONS: {
-  value: SleepConsistencyRating;
-  label: string;
-}[] = [
-  { value: 'very_inconsistent', label: 'Very inconsistent' },
-  { value: 'inconsistent', label: 'Inconsistent' },
-  { value: 'moderate', label: 'Moderate' },
-  { value: 'consistent', label: 'Consistent' },
-  { value: 'very_consistent', label: 'Very consistent' },
-];
-
 const WELLBEING_OPTIONS: { value: WellbeingRating; label: string }[] = [
   { value: 'very_bad', label: 'Very bad' },
   { value: 'bad', label: 'Bad' },
@@ -54,48 +34,18 @@ export function WeeklyCheckInCard({
   onSave,
   onDelete,
 }: WeeklyCheckInCardProps) {
-  const [alcohol, setAlcohol] = useState<AlcoholChoice | null>(
-    () => existingEntry?.alcoholConsumed ?? null
-  );
-  const [drinkingDaysStr, setDrinkingDaysStr] = useState<string>(() =>
-    existingEntry && existingEntry.drinkingDays !== null
-      ? String(existingEntry.drinkingDays)
-      : ''
-  );
-  const [exerciseDaysStr, setExerciseDaysStr] = useState<string>(() =>
-    existingEntry && existingEntry.exerciseDays !== null
-      ? String(existingEntry.exerciseDays)
-      : ''
-  );
-  const [sleepConsistency, setSleepConsistency] =
-    useState<SleepConsistencyRating | null>(
-      () => existingEntry?.sleepConsistency ?? null
-    );
   const [wellbeing, setWellbeing] = useState<WellbeingRating | null>(
     () => existingEntry?.wellbeingRating ?? null
   );
-  const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const drinkCheck = validateDaysPerWeekInput(drinkingDaysStr);
-    if (!drinkCheck.valid) {
-      setError(drinkCheck.error ?? 'Invalid drinking days.');
-      return;
-    }
-    const exerciseCheck = validateDaysPerWeekInput(exerciseDaysStr);
-    if (!exerciseCheck.valid) {
-      setError(exerciseCheck.error ?? 'Invalid exercise days.');
-      return;
-    }
-
-    setError(null);
     onSave(weekStartDate, {
-      alcoholConsumed: alcohol,
-      drinkingDays: drinkCheck.value,
-      exerciseDays: exerciseCheck.value,
-      sleepConsistency,
+      alcoholConsumed: existingEntry?.alcoholConsumed ?? null,
+      drinkingDays: existingEntry?.drinkingDays ?? null,
+      exerciseDays: existingEntry?.exerciseDays ?? null,
+      sleepConsistency: null,
       wellbeingRating: wellbeing,
       skipped: false,
     });
@@ -104,7 +54,6 @@ export function WeeklyCheckInCard({
   };
 
   const handleSkip = () => {
-    setError(null);
     onSave(weekStartDate, {
       alcoholConsumed: null,
       drinkingDays: null,
@@ -113,10 +62,6 @@ export function WeeklyCheckInCard({
       wellbeingRating: null,
       skipped: true,
     });
-    setAlcohol(null);
-    setDrinkingDaysStr('');
-    setExerciseDaysStr('');
-    setSleepConsistency(null);
     setWellbeing(null);
     setSavedNotice('Weekly check-in skipped.');
     window.setTimeout(() => setSavedNotice(null), 2500);
@@ -132,7 +77,10 @@ export function WeeklyCheckInCard({
           <h2 className="mt-0.5 font-display text-xl font-semibold text-[#111827]">
             Week of {formatReadableDate(parseLocalDateKey(weekStartDate))}
           </h2>
-          <p className="text-sm text-[#4B5563]">All questions are optional.</p>
+          <p className="text-sm text-[#4B5563]">
+            Alcohol, exercise, and sleep consistency are derived automatically
+            from your daily check-ins.
+          </p>
         </div>
 
         {existingEntry && (
@@ -149,103 +97,9 @@ export function WeeklyCheckInCard({
       </div>
 
       <form onSubmit={handleSave} className="mt-4 space-y-4">
-        {/* Alcohol */}
         <div className="space-y-1.5">
           <p className="text-sm font-medium text-[#111827]">
-            Did you consume alcohol this week?
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {ALCOHOL_OPTIONS.map((opt) => {
-              const selected = alcohol === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setAlcohol(selected ? null : opt.value)}
-                  className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    selected
-                      ? 'border-[#263D5A] bg-[#263D5A] text-white'
-                      : 'border-[#D1D5DB] bg-[#F1F3F5] text-[#111827] hover:bg-[#EBF1F6]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Drinking days & Exercise days */}
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-[#111827]">
-              Drinking days (approx.)
-            </span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={7}
-              step={1}
-              placeholder="0–7"
-              value={drinkingDaysStr}
-              onChange={(e) => setDrinkingDaysStr(e.target.value)}
-              className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
-            />
-          </label>
-
-          <label className="block space-y-1">
-            <span className="text-sm font-medium text-[#111827]">
-              Exercise days
-            </span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={7}
-              step={1}
-              placeholder="0–7"
-              value={exerciseDaysStr}
-              onChange={(e) => setExerciseDaysStr(e.target.value)}
-              className="w-full rounded-xl border border-[#D1D5DB] bg-[#F1F3F5] px-3 py-2 text-[15px] text-[#111827]"
-            />
-          </label>
-        </div>
-
-        {/* Sleep consistency */}
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium text-[#111827]">
-            How consistent was your sleep schedule?
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {SLEEP_CONSISTENCY_OPTIONS.map((opt) => {
-              const selected = sleepConsistency === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() =>
-                    setSleepConsistency(selected ? null : opt.value)
-                  }
-                  className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    selected
-                      ? 'border-[#263D5A] bg-[#263D5A] text-white'
-                      : 'border-[#D1D5DB] bg-[#F1F3F5] text-[#111827] hover:bg-[#EBF1F6]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Weekly wellbeing */}
-        <div className="space-y-1.5">
-          <p className="text-sm font-medium text-[#111827]">
-            Overall wellbeing this week
+            How would you rate your overall wellbeing this week?
           </p>
           <div className="flex flex-wrap gap-1.5">
             {WELLBEING_OPTIONS.map((opt) => {
@@ -268,8 +122,6 @@ export function WeeklyCheckInCard({
             })}
           </div>
         </div>
-
-        {error && <AlertBanner variant="danger">{error}</AlertBanner>}
 
         {savedNotice && <AlertBanner variant="success">{savedNotice}</AlertBanner>}
 

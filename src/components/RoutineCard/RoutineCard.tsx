@@ -77,7 +77,7 @@ export function RoutineCard({
   return (
     <section
       aria-label={sessionTitle}
-      className="rounded-2xl border border-[#D1D5DB] bg-white p-5 shadow-[0_1px_3px_rgba(17,24,39,0.06)]"
+      className="rounded-2xl border border-[#D1D5DB] bg-white p-4 shadow-[0_1px_3px_rgba(17,24,39,0.06)]"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
@@ -153,7 +153,7 @@ export function RoutineCard({
       )}
 
       {/* Step list */}
-      <div className="mt-4 space-y-3.5">
+      <div className="mt-3 space-y-2.5">
         {steps.map((step, index) => {
           const completedAt = completedMap.get(step.id);
           const isCompleted = completedAt !== undefined;

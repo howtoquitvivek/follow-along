@@ -85,10 +85,10 @@ export function RoutineStepCard({
         : 'border-[#D1D5DB] bg-white';
 
   return (
-    <div className={`rounded-2xl border p-4 transition-all ${cardSurface}`}>
-      <div className="flex items-start gap-3.5">
+    <div className={`rounded-2xl border px-3.5 py-3 transition-all ${cardSurface}`}>
+      <div className="flex items-start gap-3">
         <div
-          className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
             isCompleted
               ? 'border-[#B5CBBF] bg-white'
               : isCurrent
@@ -132,7 +132,7 @@ export function RoutineStepCard({
           </div>
 
           <h3
-            className={`mt-1.5 text-base font-semibold leading-snug ${
+            className={`mt-1 text-[15px] font-semibold leading-snug ${
               isCompleted ? 'text-[#2E5A44]' : 'text-[#111827]'
             }`}
           >
@@ -140,7 +140,7 @@ export function RoutineStepCard({
           </h3>
 
           <p
-            className={`mt-0.5 text-sm font-semibold ${
+            className={`text-[13px] font-semibold ${
               isCompleted
                 ? 'text-[#2E5A44]'
                 : isCurrent
@@ -151,7 +151,7 @@ export function RoutineStepCard({
             {step.productName}
           </p>
 
-          <p className="mt-1.5 text-[15px] leading-relaxed text-[#4B5563]">
+          <p className="mt-1 text-sm leading-snug text-[#4B5563]">
             {step.instruction}
           </p>
 
@@ -231,13 +231,13 @@ export function RoutineStepCard({
           )}
 
           {!readOnly && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 disabled={isDisabled}
                 onClick={() => onToggle(step.id)}
                 aria-pressed={isCompleted}
-                className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed ${
+                className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-3.5 py-1.5 text-sm font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed ${
                   isCompleted
                     ? 'border border-[#B5CBBF] bg-white text-[#2E5A44] hover:bg-[#EAF1ED] disabled:opacity-70'
                     : isCurrent

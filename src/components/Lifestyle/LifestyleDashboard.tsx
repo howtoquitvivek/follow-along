@@ -117,6 +117,15 @@ export function LifestyleDashboard({ stats }: LifestyleDashboardProps) {
             );
           })}
         </div>
+
+        <p className="mt-3 text-sm text-[#4B5563]">
+          Schedule consistency:{' '}
+          <span className="font-semibold text-[#111827]">
+            {stats.derivedSleepConsistency.label}
+          </span>
+          {stats.derivedSleepConsistency.spreadHours !== null &&
+            ` (${stats.derivedSleepConsistency.spreadHours}h spread across ${stats.derivedSleepConsistency.loggedDays} days)`}
+        </p>
       </section>
 
       {/* Alcohol & Exercise */}

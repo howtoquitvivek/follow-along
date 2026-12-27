@@ -5,6 +5,7 @@ import {
   validateSleepHoursInput,
 } from '../../services/lifestyleService';
 import type {
+  AlcoholChoice,
   DailyLifestyleEntry,
   MasturbationChoice,
   WellbeingRating,
@@ -31,6 +32,17 @@ const MASTURBATION_OPTIONS: { value: MasturbationChoice; label: string }[] = [
   { value: 'yes', label: 'Yes' },
   { value: 'no', label: 'No' },
   { value: 'prefer_not_to_answer', label: 'Prefer not to answer' },
+];
+
+const ALCOHOL_OPTIONS: { value: AlcoholChoice; label: string }[] = [
+  { value: 'yes', label: 'Yes' },
+  { value: 'no', label: 'No' },
+  { value: 'prefer_not_to_answer', label: 'Prefer not to answer' },
+];
+
+const EXERCISE_OPTIONS: { value: boolean; label: string }[] = [
+  { value: true, label: 'Yes' },
+  { value: false, label: 'No' },
 ];
 
 const WELLBEING_OPTIONS: { value: WellbeingRating; label: string }[] = [
@@ -66,6 +78,12 @@ export function DailyCheckInCard({
   const [wellbeing, setWellbeing] = useState<WellbeingRating | null>(
     () => existingEntry?.wellbeingRating ?? null
   );
+  const [alcohol, setAlcohol] = useState<AlcoholChoice | null>(
+    () => existingEntry?.alcoholConsumed ?? null
+  );
+  const [exercised, setExercised] = useState<boolean | null>(
+    () => existingEntry?.exercised ?? null
+  );
   const [error, setError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -88,6 +106,8 @@ export function DailyCheckInCard({
       masturbation,
       sleepHours: sleepCheck.value,
       wellbeingRating: wellbeing,
+      alcoholConsumed: alcohol,
+      exercised,
       skipped: false,
     });
     setSavedNotice('Saved.');
@@ -101,12 +121,16 @@ export function DailyCheckInCard({
       masturbation: null,
       sleepHours: null,
       wellbeingRating: null,
+      alcoholConsumed: null,
+      exercised: null,
       skipped: true,
     });
     setCigarettesStr('');
     setMasturbation(null);
     setSleepStr('');
     setWellbeing(null);
+    setAlcohol(null);
+    setExercised(null);
     setSavedNotice('Skipped.');
     window.setTimeout(() => setSavedNotice(null), 2500);
   };
@@ -233,7 +257,61 @@ export function DailyCheckInCard({
           />
         </div>
 
-        {/* D. General wellbeing */}
+        {/* D. Alcohol */}
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium text-[#111827]">
+            Did you consume alcohol today?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {ALCOHOL_OPTIONS.map((opt) => {
+              const selected = alcohol === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setAlcohol(selected ? null : opt.value)}
+                  className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    selected
+                      ? 'border-[#263D5A] bg-[#263D5A] text-white'
+                      : 'border-[#D1D5DB] bg-[#F1F3F5] text-[#111827] hover:bg-[#EBF1F6]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* E. Exercise */}
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium text-[#111827]">
+            Did you exercise today?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {EXERCISE_OPTIONS.map((opt) => {
+              const selected = exercised === opt.value;
+              return (
+                <button
+                  key={String(opt.value)}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setExercised(selected ? null : opt.value)}
+                  className={`min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    selected
+                      ? 'border-[#263D5A] bg-[#263D5A] text-white'
+                      : 'border-[#D1D5DB] bg-[#F1F3F5] text-[#111827] hover:bg-[#EBF1F6]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* F. General wellbeing */}
         <div className="space-y-1.5">
           <p className="text-sm font-medium text-[#111827]">How was your day?</p>
           <div className="flex flex-wrap gap-1.5">

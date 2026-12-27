@@ -22,6 +22,8 @@ export interface DailyLifestyleEntry {
   masturbation: MasturbationChoice | null;
   sleepHours: number | null;
   wellbeingRating: WellbeingRating | null;
+  alcoholConsumed?: AlcoholChoice | null;
+  exercised?: boolean | null;
   skipped?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -49,6 +51,11 @@ export interface LifestyleDashboardStats {
   averageSleepHours: number | null;
   currentWeekSleepAverage: number | null;
   previousWeekSleepAverage: number | null;
+  derivedSleepConsistency: {
+    label: string;
+    spreadHours: number | null;
+    loggedDays: number;
+  };
   recentSleepDays: { dateKey: string; hours: number | null }[];
   weeklyAlcoholConsumed: AlcoholChoice | null;
   weeklyDrinkingDays: number | null;

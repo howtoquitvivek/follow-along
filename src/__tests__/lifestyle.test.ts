@@ -124,4 +124,43 @@ describe('Lifestyle Persistence, Editing, Deletion & Dashboard', () => {
     expect(lifestyleStorage.loadDailyEntries()).toEqual({});
     expect(backend.getItem('follow_along.v1.records')).toBe('{"kept":true}');
   });
+
+  it('derives weekly alcohol, exercise days, and sleep consistency from daily inputs', () => {
+    let daily: Record<string, DailyLifestyleEntry> = {};
+    daily = upsertDailyEntry(daily, '2026-12-07', {
+      cigarettesCount: 0,
+      masturbation: null,
+      sleepHours: 7,
+      wellbeingRating: 'good',
+      alcoholConsumed: 'yes',
+      exercised: true,
+    });
+    daily = upsertDailyEntry(daily, '2026-12-08', {
+      cigarettesCount: 0,
+      masturbation: null,
+      sleepHours: 7.5,
+      wellbeingRating: 'good',
+      alcoholConsumed: 'no',
+      exercised: true,
+    });
+    daily = upsertDailyEntry(daily, '2026-12-09', {
+      cigarettesCount: 0,
+      masturbation: null,
+      sleepHours: 7,
+      wellbeingRating: 'okay',
+      alcoholConsumed: 'no',
+      exercised: false,
+    });
+
+    const stats = computeLifestyleDashboard(
+      daily,
+      {},
+      new Date(2026, 11, 9, 12, 0, 0)
+    );
+    expect(stats.weeklyAlcoholConsumed).toBe('yes');
+    expect(stats.weeklyDrinkingDays).toBe(1);
+    expect(stats.weeklyExerciseDays).toBe(2);
+    expect(stats.derivedSleepConsistency.label).toBe('Very consistent');
+    expect(stats.derivedSleepConsistency.spreadHours).toBe(0.5);
+  });
 });

@@ -4,6 +4,7 @@ import { LifestyleCalendar } from '../../components/Lifestyle/LifestyleCalendar'
 import { LifestyleDashboard } from '../../components/Lifestyle/LifestyleDashboard';
 import { WeeklyCheckInCard } from '../../components/Lifestyle/WeeklyCheckInCard';
 import type {
+  AlcoholChoice,
   DailyLifestyleEntry,
   LifestyleDashboardStats,
   MasturbationChoice,
@@ -37,6 +38,12 @@ interface LifestylePageProps {
 type LifestyleView = 'summary' | 'history';
 
 const MASTURBATION_LABELS: Record<MasturbationChoice, string> = {
+  yes: 'Yes',
+  no: 'No',
+  prefer_not_to_answer: 'Prefer not to answer',
+};
+
+const ALCOHOL_LABELS: Record<AlcoholChoice, string> = {
   yes: 'Yes',
   no: 'No',
   prefer_not_to_answer: 'Prefer not to answer',
@@ -129,6 +136,24 @@ function DailyEntryDetailCard({
               <p className="mt-0.5 text-[15px] font-semibold text-[#111827]">
                 {entry.masturbation !== null
                   ? MASTURBATION_LABELS[entry.masturbation]
+                  : 'Not answered'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#D1D5DB] bg-[#F7F8FA] p-3">
+              <p className="text-xs font-medium text-[#4B5563]">Alcohol</p>
+              <p className="mt-0.5 text-[15px] font-semibold text-[#111827]">
+                {entry.alcoholConsumed
+                  ? ALCOHOL_LABELS[entry.alcoholConsumed]
+                  : 'Not answered'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#D1D5DB] bg-[#F7F8FA] p-3">
+              <p className="text-xs font-medium text-[#4B5563]">Exercise</p>
+              <p className="mt-0.5 text-[15px] font-semibold text-[#111827]">
+                {typeof entry.exercised === 'boolean'
+                  ? entry.exercised
+                    ? 'Yes'
+                    : 'No'
                   : 'Not answered'}
               </p>
             </div>

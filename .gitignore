@@ -24,6 +24,10 @@ dist-ssr
 *.sw?
 
 # Android / Capacitor secrets & local outputs
+.env
+.env.*
+!.env.example
+android/app/google-services.json
 android/local.properties
 android/keystore.properties
 *.keystore
